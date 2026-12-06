@@ -143,3 +143,116 @@ def test_item3_beat_detector_runs_before_run_locked(tmp_path: Path):
     assert events[0] == "detect_beats"
     assert "run_locked_enter" in events
     assert events.index("detect_beats") < events.index("run_locked_enter")
+
+
+def test_item4_apply_to_live_item_validation_types_targeting_and_import(tmp_path: Path):
+    import pytest
+    from core.fusion_templates import FusionTemplateEngine
+    from tests.test_phase1 import TEMPLATES_COMP
+
+    class FakeTool:
+        def __init__(self, name: str):
+            self._name = name
+            self.inputs = {"Center": {1: 0.25, 2: 0.5}}
+
+        def GetAttrs(self, k: str):
+            return self._name if k == "TOOLS_Name" else ""
+
+        def GetInput(self, k: str):
+            return self.inputs.get(k)
+
+        def SetInput(self, k: str, v):
+            self.inputs[k] = v
+
+    class FakeComp:
+        def __init__(self, tools_dict):
+            self._tools = tools_dict
+
+        def Lock(self):
+            pass
+
+        def Unlock(self):
+            pass
+
+        def GetToolList(self, _sel: bool):
+            return self._tools
+
+    class FakeItem:
+        def __init__(self, name: str, comp):
+            self._name = name
+            self._comp = comp
+            self.imported_paths = []
+
+        def GetName(self):
+            return self._name
+
+        def GetFusionCompCount(self):
+            return 1
+
+        def GetFusionCompByIndex(self, _idx: int):
+            return self._comp
+
+        def ImportFusionComp(self, path: str):
+            self.imported_paths.append(path)
+            return self._comp
+
+    engine = FusionTemplateEngine(TEMPLATES_COMP)
+    manifest = engine.get_manifest("Iris-Sign-Flight-Editable.comp")
+    # Build tools matching Iris-Sign-Flight-Editable manifest (logo_path + position_y + accent_color)
+    tools_map = {}
+    for idx, targets in enumerate(manifest["fields"].values()):
+        for j, t in enumerate(targets):
+            tools_map[f"t{idx}_{j}"] = FakeTool(t["tool"])
+
+    item_v2_a = FakeItem("OtherClip", FakeComp({}))
+    item_v2_b = FakeItem("TargetLogoClip", FakeComp(tools_map))
+    bridge, proj = make_fake_bridge([])
+    tl = proj.GetCurrentTimeline()
+    tl.GetItemListInTrack = lambda kind, idx: [item_v2_a, item_v2_b] if (kind == "video" and idx == 2) else []
+
+    # 1. Empty tools on OtherClip -> updated_count == 0 raises ValueError loudly
+    with pytest.raises(ValueError, match="No manifest tools updated"):
+        engine.apply_to_live_item(
+            bridge,
+            "Iris-Sign-Flight-Editable.comp",
+            {"logo_path": "C:/Assets/NewLogo.png"},
+            track_index=2,
+            clip_name="OtherClip",
+        )
+
+    # 2. logo_path + glow_gain + track_index + clip_name + comp_path import
+    comp_file = tmp_path / "custom.comp"
+    comp_file.write_text("-- comp", encoding="utf-8")
+    res = engine.apply_to_live_item(
+        bridge,
+        "IRIS-Sign-Flight-Editable.comp",
+        {"logo_path": "C:/Assets/NewLogo.png", "glow_gain": 1.8},
+        track_index=2,
+        clip_name="TargetLogoClip",
+        comp_path=comp_file,
+    )
+    assert res["success"] is True
+    assert res["clip"] == "TargetLogoClip"
+    assert res["imported_comp"] is True
+    assert item_v2_b.imported_paths == [str(comp_file)]
+    assert res["updated_count"] >= 2
+
+    # 3. position_y (point_y) on Iris-Logo-Pop-Outro.comp preserves X and updates Y
+    outro_manifest = engine.get_manifest("Iris-Logo-Pop-Outro.comp")
+    outro_tools = {
+        f"o{i}": FakeTool(t["tool"])
+        for i, targets in enumerate(outro_manifest["fields"].values())
+        for t in targets
+    }
+    outro_item = FakeItem("OutroClip", FakeComp(outro_tools))
+    tl.GetItemListInTrack = lambda kind, idx: [outro_item] if (kind == "video" and idx == 1) else []
+    res_y = engine.apply_to_live_item(
+        bridge,
+        "Iris-Logo-Pop-Outro.comp",
+        {"position_y": 0.42},
+        track_index=1,
+        item_index=0,
+    )
+    assert res_y["success"] is True
+    assert res_y["updated_count"] >= 1
+    assert any(t.inputs.get("Center") == {1: 0.25, 2: 0.42} for t in outro_tools.values())

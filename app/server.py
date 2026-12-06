@@ -164,7 +164,13 @@ def _run_execute_pipeline(req: ExecuteReq, proj_slug: str) -> dict[str, Any]:
             cfg["fusion_template"], overrides, comp_out
         )
         results["steps"]["fusion_live"] = fusion_engine.apply_to_live_item(
-            bridge, cfg["fusion_template"], overrides
+            bridge,
+            cfg["fusion_template"],
+            overrides,
+            track_index=int(cfg.get("fusion_track_index") or 1),
+            item_index=int(cfg.get("fusion_item_index") or 0),
+            clip_name=cfg.get("fusion_clip_name") or None,
+            comp_path=comp_out,
         )
 
     if req.run_grade and cfg.get("drx_grade"):

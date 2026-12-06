@@ -247,8 +247,10 @@ class FusionTemplateEngine:
         overrides: dict[str, Any],
         track_index: int = 1,
         item_index: int = 0,
+        clip_name: str | None = None,
+        comp_path: Path | None = None,
     ) -> dict[str, Any]:
-        """Update TextPlus or manifest-targeted inputs on a live Resolve timeline item's Fusion comp."""
+        """Import a customized .comp and/or update manifest-targeted inputs on a live Resolve item."""
         manifest = self.get_manifest(template_name)
         norm = self._normalize_overrides(overrides)
 
@@ -257,11 +259,25 @@ class FusionTemplateEngine:
             if not tl:
                 raise RuntimeError("No active timeline.")
             items = tl.GetItemListInTrack("video", track_index) or []
-            if not items or item_index >= len(items):
-                raise RuntimeError(f"No clip at V{track_index}[{item_index}].")
+            if clip_name:
+                matches = [it for it in items if it.GetName() == clip_name]
+                if not matches:
+                    raise RuntimeError(f"Clip '{clip_name}' not found on V{track_index}.")
+                item = matches[0]
+            else:
+                if not items or item_index < 0 or item_index >= len(items):
+                    raise RuntimeError(f"No clip at V{track_index}[{item_index}].")
+                item = items[item_index]
 
-            item = items[item_index]
-            comp = item.GetFusionCompByIndex(1) if item.GetFusionCompCount() > 0 else item.AddFusionComp()
+            imported_comp = False
+            if comp_path is not None:
+                if not comp_path.exists():
+                    raise FileNotFoundError(f"Customized .comp not found: {comp_path}")
+                comp = item.ImportFusionComp(str(comp_path))
+                imported_comp = bool(comp)
+            else:
+                comp = item.GetFusionCompByIndex(1) if item.GetFusionCompCount() > 0 else item.AddFusionComp()
+
             if not comp:
                 raise RuntimeError(f"Failed to access Fusion comp on '{item.GetName()}'.")
 
@@ -290,15 +306,35 @@ class FusionTemplateEngine:
                             tool.SetInput("Red1", r)
                             tool.SetInput("Green1", g)
                             tool.SetInput("Blue1", b)
+                        elif ftype == "clip_filename":
+                            tool.SetInput(inp, str(val))
+                        elif ftype == "point_y":
+                            cur = tool.GetInput(inp) if hasattr(tool, "GetInput") else None
+                            x_val = 0.5
+                            if isinstance(cur, dict) and 1 in cur:
+                                x_val = float(cur[1])
+                            elif isinstance(cur, (list, tuple)) and len(cur) >= 1:
+                                x_val = float(cur[0])
+                            tool.SetInput(inp, {1: x_val, 2: float(val)})
+                        else:
+                            continue
                         updated_tools.append({"field": field_name, "tool": target["tool"], "input": inp})
             finally:
                 comp.Unlock()
+
+            if norm and not updated_tools and not imported_comp:
+                raise ValueError(
+                    f"No manifest tools updated on '{item.GetName()}' for '{template_name}' "
+                    f"(overrides={list(norm.keys())})."
+                )
 
             pm.SaveProject()
             return {
                 "success": True,
                 "clip": item.GetName(),
+                "track_index": track_index,
                 "template": template_name,
+                "imported_comp": imported_comp,
                 "updated_count": len(updated_tools),
                 "updated_tools": updated_tools,
             }
