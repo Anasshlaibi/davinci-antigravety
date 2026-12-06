@@ -8,6 +8,8 @@ from .style_learner import StyleLearner
 from .subtitles import SubtitleEngine
 from .audio_engine import AudioEngine
 from .beat_detect import BeatDetector
+from .project_logger import ProjectLogger
+from .schemas import EditPlanSchema, ShotSchema
 
 __all__ = [
     "ResolveBridge",
@@ -18,6 +20,9 @@ __all__ = [
     "SubtitleEngine",
     "AudioEngine",
     "BeatDetector",
+    "ProjectLogger",
+    "EditPlanSchema",
+    "ShotSchema",
     "PLATFORM_PRESETS",
     "PACING_PRESETS",
     "RENDER_PRESETS",

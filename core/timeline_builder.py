@@ -10,6 +10,7 @@ from typing import Any
 
 from .beat_detect import BeatDetector
 from .resolve_bridge import ResolveBridge
+from .schemas import EditPlanSchema
 from .subtitles import SubtitleEngine
 
 
@@ -95,6 +96,7 @@ class TimelineBuilder:
 
     def build_from_plan(self, plan: dict[str, Any], backup_first: bool = True) -> dict[str, Any]:
         """Build or update a timeline idempotently using one batched AppendToTimeline call."""
+        EditPlanSchema.model_validate(plan)
         plan_hash = compute_plan_hash(plan)
         rebuild = bool(plan.get("rebuild", False))
 

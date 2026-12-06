@@ -28,6 +28,7 @@ from core import (  # noqa: E402
     GradeAndRenderEngine,
     PACING_PRESETS,
     PLATFORM_PRESETS,
+    ProjectLogger,
     RENDER_PRESETS,
     ResolveBridge,
     StyleLearner,
@@ -335,6 +336,15 @@ def save_project(name: str, config: dict[str, Any]) -> dict[str, Any]:
     return {"saved": True, "path": str(plan_path)}
 
 
+@app.get("/api/projects/{name}/logs")
+def get_project_logs(name: str, limit: int = 50) -> dict[str, Any]:
+    slug = _safe_slug(name)
+    proj_dir = PROJECTS_DIR / slug
+    if not proj_dir.exists():
+        raise HTTPException(status_code=404, detail=f"Project '{slug}' not found.")
+    return {"name": slug, "logs": ProjectLogger(proj_dir).read_recent(limit=limit)}
+
+
 @app.post("/api/resolve/backup")
 def backup_timeline() -> dict[str, Any]:
     try:
@@ -346,12 +356,18 @@ def backup_timeline() -> dict[str, Any]:
 @app.post("/api/resolve/execute")
 def execute_in_resolve(req: ExecuteReq, sync: bool = False) -> dict[str, Any]:
     proj_slug = _safe_slug(req.project_name or req.config.get("name") or "default-session")
+    logger = ProjectLogger(PROJECTS_DIR / proj_slug)
     if sync:
         try:
-            return _run_execute_pipeline(req, proj_slug)
+            res = _run_execute_pipeline(req, proj_slug)
+            logger.log("resolve_execute", status="completed", details={"sync": True})
+            return res
         except Exception as exc:
+            logger.log("resolve_execute", status="failed", details={"error": str(exc), "sync": True})
             raise HTTPException(status_code=400, detail=str(exc)) from exc
-    return _submit_job("resolve_execute", _run_execute_pipeline, req, proj_slug)
+    job = _submit_job("resolve_execute", _run_execute_pipeline, req, proj_slug)
+    logger.log("resolve_execute", status="queued", job_id=job.get("job_id"), details={"sync": False})
+    return job
 
 
 if __name__ == "__main__":
