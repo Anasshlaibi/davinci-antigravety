@@ -217,6 +217,7 @@ async function loadSelectedProject() {
   const data = await res.json();
   if (res.ok) {
     applyConfig(data.config);
+    await loadInspiration();
     log(`Loaded workspace: ${name}`);
   }
 }
@@ -347,6 +348,138 @@ async function copyLeanPrompt() {
   log("Copied lean client-aware prompt to clipboard:\n\n" + prompt);
 }
 
+function renderInspiration(data) {
+  $("insp-notes").value = data.notes || "";
+  $("insp-script-draft").value = data.script_draft || "";
+
+  const gallery = $("insp-gallery");
+  gallery.textContent = "";
+  const projName = $("project-select").value || "default-session";
+  for (const ref of data.refs || []) {
+    const card = document.createElement("div");
+    card.className = "insp-card";
+
+    const img = document.createElement("img");
+    img.src = `/api/projects/${encodeURIComponent(projName)}/inspiration/refs/${encodeURIComponent(ref.filename)}`;
+    img.alt = ref.filename;
+
+    const meta = document.createElement("div");
+    meta.className = "insp-card-meta";
+    const sw = document.createElement("span");
+    sw.className = "swatch";
+    const safeHex = /^#[0-9a-fA-F]{6}$/.test(String(ref.accent_hex || "")) ? ref.accent_hex : "#FF8A16";
+    sw.style.backgroundColor = safeHex;
+    const btn = document.createElement("button");
+    btn.className = "btn btn-secondary";
+    btn.style.padding = "2px 6px";
+    btn.style.fontSize = "11px";
+    btn.textContent = `Use ${safeHex}`;
+    btn.addEventListener("click", () => {
+      $("color_hex").value = safeHex;
+      updateJsonPreview();
+      log(`Applied reference color ${safeHex}`);
+    });
+
+    meta.appendChild(sw);
+    meta.appendChild(btn);
+    card.appendChild(img);
+    card.appendChild(meta);
+    gallery.appendChild(card);
+  }
+
+  const chatLog = $("director-chat-log");
+  chatLog.textContent = "";
+  const msgs = data.chat || [];
+  if (msgs.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "chat-msg assistant";
+    empty.textContent = "Drop reference pictures or paste a script idea, then tell me what vibe, pacing, or hook you want.";
+    chatLog.appendChild(empty);
+  }
+  for (const m of msgs) {
+    const div = document.createElement("div");
+    div.className = `chat-msg ${m.role === "user" ? "user" : "assistant"}`;
+    const txt = document.createElement("div");
+    txt.textContent = m.text || "";
+    div.appendChild(txt);
+    if (m.role === "assistant" && m.suggested_config) {
+      const applyBtn = document.createElement("button");
+      applyBtn.className = "btn btn-primary chat-apply-btn";
+      applyBtn.textContent = "Apply Suggestions to Project";
+      applyBtn.addEventListener("click", () => {
+        applyConfig(m.suggested_config);
+        log("Applied Director suggestions into project fields.");
+      });
+      div.appendChild(applyBtn);
+    }
+    chatLog.appendChild(div);
+  }
+  chatLog.scrollTop = chatLog.scrollHeight;
+}
+
+async function loadInspiration() {
+  const projName = $("project-select").value || "default-session";
+  const res = await fetch(`/api/projects/${encodeURIComponent(projName)}/inspiration`);
+  if (res.ok) renderInspiration(await res.json());
+}
+
+async function saveInspiration() {
+  const projName = $("project-select").value || "default-session";
+  const res = await fetch(`/api/projects/${encodeURIComponent(projName)}/inspiration`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      notes: $("insp-notes").value,
+      script_draft: $("insp-script-draft").value,
+    }),
+  });
+  if (res.ok) {
+    renderInspiration(await res.json());
+    log("Saved inspiration notes & picture script.");
+  }
+}
+
+async function uploadInspirationFiles(files) {
+  const projName = $("project-select").value || "default-session";
+  for (const file of files) {
+    const fd = new FormData();
+    fd.append("file", file);
+    const res = await fetch(`/api/projects/${encodeURIComponent(projName)}/inspiration/refs`, {
+      method: "POST",
+      body: fd,
+    });
+    if (!res.ok) {
+      log(await res.json());
+      return;
+    }
+  }
+  await loadInspiration();
+  log(`Uploaded ${files.length} reference image(s).`);
+}
+
+async function sendDirectorChat() {
+  const input = $("director-chat-input");
+  const msg = input.value.trim();
+  if (!msg) return;
+  input.value = "";
+  const projName = $("project-select").value || "default-session";
+  const res = await fetch(`/api/projects/${encodeURIComponent(projName)}/agent/chat`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      message: msg,
+      client_id: $("client-select").value || null,
+      current_config: collectConfig(),
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    log(data);
+    return;
+  }
+  await loadInspiration();
+}
+
 document.querySelectorAll(".tab").forEach((btn) => {
   btn.addEventListener("click", () => {
     document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
@@ -373,5 +506,13 @@ $("project-select").addEventListener("change", loadSelectedProject);
 $("btn-save-plan").addEventListener("click", savePlan);
 $("btn-execute").addEventListener("click", executeDirect);
 $("btn-copy-prompt").addEventListener("click", copyLeanPrompt);
+$("btn-save-insp").addEventListener("click", saveInspiration);
+$("insp-file").addEventListener("change", (e) => {
+  if (e.target.files && e.target.files.length) uploadInspirationFiles(e.target.files);
+});
+$("btn-director-send").addEventListener("click", sendDirectorChat);
+$("director-chat-input").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") sendDirectorChat();
+});
 
-refreshState();
+refreshState().then(loadInspiration);

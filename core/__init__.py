@@ -2,6 +2,7 @@
 
 from .audio_engine import AudioEngine
 from .beat_detect import BeatDetector
+from .director_agent import DirectorAgent
 from .fusion_templates import FusionTemplateEngine
 from .grade_and_render import RENDER_PRESETS, GradeAndRenderEngine
 from .project_logger import ProjectLogger
@@ -20,6 +21,7 @@ __all__ = [
     "SubtitleEngine",
     "AudioEngine",
     "BeatDetector",
+    "DirectorAgent",
     "ProjectLogger",
     "EditPlanSchema",
     "ShotSchema",

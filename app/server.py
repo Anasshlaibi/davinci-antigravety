@@ -12,7 +12,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -26,6 +26,7 @@ from core import (  # noqa: E402
     PLATFORM_PRESETS,
     RENDER_PRESETS,
     AudioEngine,
+    DirectorAgent,
     FusionTemplateEngine,
     GradeAndRenderEngine,
     ProjectLogger,
@@ -111,6 +112,17 @@ class ExecuteReq(BaseModel):
     start_render: bool = False
     backup_first: bool = True
     config: dict[str, Any]
+
+
+class InspirationNotesReq(BaseModel):
+    notes: str = ""
+    script_draft: str = ""
+
+
+class DirectorChatReq(BaseModel):
+    message: str
+    client_id: str | None = None
+    current_config: dict[str, Any] | None = None
 
 
 def _run_execute_pipeline(req: ExecuteReq, proj_slug: str) -> dict[str, Any]:
@@ -391,6 +403,73 @@ def get_project_logs(name: str, limit: int = 50) -> dict[str, Any]:
     if not proj_dir.exists():
         raise HTTPException(status_code=404, detail=f"Project '{slug}' not found.")
     return {"name": slug, "logs": ProjectLogger(proj_dir).read_recent(limit=limit)}
+
+
+@app.get("/api/projects/{name}/inspiration")
+def get_project_inspiration(name: str) -> dict[str, Any]:
+    slug = _safe_slug(name)
+    proj_dir = PROJECTS_DIR / slug
+    proj_dir.mkdir(parents=True, exist_ok=True)
+    return {"name": slug, **DirectorAgent.load_state(proj_dir)}
+
+
+@app.put("/api/projects/{name}/inspiration")
+def save_project_inspiration(name: str, req: InspirationNotesReq) -> dict[str, Any]:
+    slug = _safe_slug(name)
+    proj_dir = PROJECTS_DIR / slug
+    proj_dir.mkdir(parents=True, exist_ok=True)
+    return {"name": slug, **DirectorAgent.save_notes(proj_dir, req.notes, req.script_draft)}
+
+
+@app.post("/api/projects/{name}/inspiration/refs")
+async def upload_project_ref_image(name: str, file: UploadFile = File(...)) -> dict[str, Any]:
+    slug = _safe_slug(name)
+    proj_dir = PROJECTS_DIR / slug
+    proj_dir.mkdir(parents=True, exist_ok=True)
+    content = await file.read()
+    if len(content) > 15 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="Reference image exceeds 15 MB limit.")
+    try:
+        saved = DirectorAgent.save_reference_image(proj_dir, file.filename or "ref.png", content)
+        return {"success": True, **saved}
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/api/projects/{name}/inspiration/refs/{filename}")
+def get_project_ref_image(name: str, filename: str) -> FileResponse:
+    slug = _safe_slug(name)
+    safe_fn = Path(filename).name
+    img_path = PROJECTS_DIR / slug / "inspiration" / "refs" / safe_fn
+    if not img_path.exists():
+        raise HTTPException(status_code=404, detail="Reference image not found.")
+    return FileResponse(str(img_path))
+
+
+@app.post("/api/projects/{name}/agent/chat")
+def director_agent_chat(name: str, req: DirectorChatReq) -> dict[str, Any]:
+    slug = _safe_slug(name)
+    proj_dir = PROJECTS_DIR / slug
+    proj_dir.mkdir(parents=True, exist_ok=True)
+    profile = None
+    if req.client_id:
+        try:
+            profile = style_learner.get_profile(req.client_id)
+        except FileNotFoundError:
+            profile = None
+    tpl_names = [t["name"] for t in fusion_engine.list_templates()]
+    drx_names = grade_engine.list_drx_grades()
+    try:
+        return DirectorAgent.chat(
+            proj_dir,
+            req.message,
+            client_profile=profile,
+            current_config=req.current_config,
+            available_templates=tpl_names,
+            available_drx=drx_names,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @app.post("/api/resolve/backup")

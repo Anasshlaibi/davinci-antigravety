@@ -65,6 +65,7 @@
         <button class="tab" data-tab="tab-gfx">2. Graphics &amp; Subtitles</button>
         <button class="tab" data-tab="tab-color">3. Color &amp; Export</button>
         <button class="tab" data-tab="tab-batch">4. Batch Revision Box</button>
+        <button class="tab" data-tab="tab-director">5. Director Chat &amp; Inspiration</button>
       </nav>
 
       <!-- Tab 1 -->
@@ -165,6 +166,39 @@
         <div class="action-row">
           <button class="btn btn-secondary" id="btn-copy-prompt">Copy Lean Prompt for Agent</button>
           <button class="btn btn-primary" id="btn-execute">Execute Direct in Resolve</button>
+        </div>
+      </div>
+
+      <!-- Tab 5 -->
+      <div class="tab-content" id="tab-director">
+        <div class="director-grid">
+          <div class="director-col">
+            <div class="field">
+              <label for="insp-file">Reference Pictures / Moodboard (PNG, JPG, WEBP)</label>
+              <input type="file" id="insp-file" accept=".png,.jpg,.jpeg,.webp" multiple />
+            </div>
+            <div id="insp-gallery" class="insp-gallery"></div>
+            <div class="field">
+              <label for="insp-notes">Inspiration Notes / Visual Direction</label>
+              <textarea id="insp-notes" rows="3" placeholder="e.g. Town Team White Friday look: high contrast, punchy orange badges, bold Darija hook..."></textarea>
+            </div>
+            <div class="field">
+              <label for="insp-script-draft">Picture Script / Idea Draft</label>
+              <textarea id="insp-script-draft" rows="4" placeholder="Paste or draft your script, hook ideas, or shot notes here..."></textarea>
+            </div>
+            <div class="action-row">
+              <button class="btn btn-secondary" id="btn-save-insp">Save Inspiration</button>
+            </div>
+          </div>
+
+          <div class="director-col director-chat-col">
+            <label class="field-label">Local Creative Director Agent (0-Token)</label>
+            <div id="director-chat-log" class="director-chat-log"></div>
+            <div class="director-input-row">
+              <input type="text" id="director-chat-input" placeholder="Ask for a hook, script, pacing, or look from your reference images..." />
+              <button class="btn btn-primary" id="btn-director-send">Send</button>
+            </div>
+          </div>
         </div>
       </div>
 

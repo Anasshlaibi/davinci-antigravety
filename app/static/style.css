@@ -204,6 +204,81 @@ pre#output-log {
   z-index: 1000;
 }
 .modal-backdrop[hidden] { display: none; }
+
+/* Director Chat & Inspiration Tab */
+.director-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 16px;
+}
+.director-col { display: flex; flex-direction: column; gap: 10px; }
+.insp-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 8px;
+}
+.insp-card {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 11px;
+}
+.insp-card img {
+  width: 100%;
+  height: 82px;
+  object-fit: cover;
+  border-radius: 4px;
+}
+.insp-card-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.director-chat-log {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+  height: 330px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.chat-msg {
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  white-space: pre-wrap;
+  line-height: 1.45;
+}
+.chat-msg.user {
+  background: var(--surface-2);
+  align-self: flex-end;
+  max-width: 85%;
+  border: 1px solid var(--border);
+}
+.chat-msg.assistant {
+  background: #141a29;
+  align-self: flex-start;
+  max-width: 92%;
+  border: 1px solid #2a3958;
+}
+.chat-apply-btn {
+  margin-top: 8px;
+  font-size: 11px;
+  padding: 4px 10px;
+}
+.director-input-row {
+  display: flex;
+  gap: 8px;
+}
+.director-input-row input { flex: 1; }
 .modal {
   width: 440px; max-width: 94vw;
   background: var(--surface);
