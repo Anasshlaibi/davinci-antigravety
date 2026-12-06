@@ -426,3 +426,18 @@ def test_item9_ruff_config_and_ci():
     ci = (root / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     assert "[tool.ruff]" in pyproj
     assert "ruff check" in ci
+
+
+def test_item10_verification_doc_exists_and_covers_checklist():
+    root = Path(__file__).resolve().parent.parent
+    ver_doc = (root / "docs" / "VERIFICATION.md").read_text(encoding="utf-8")
+    for required in (
+        "Idempotent Re-Run",
+        "Changed Plan",
+        "Explicit Rebuild",
+        "One Clip Per Template",
+        "SRT Import",
+        "Ducked Mix Import",
+        "PASS / FAIL",
+    ):
+        assert required.lower() in ver_doc.lower()
