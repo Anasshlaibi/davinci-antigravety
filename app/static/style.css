@@ -279,6 +279,89 @@ pre#output-log {
   gap: 8px;
 }
 .director-input-row input { flex: 1; }
+
+/* Studio Dashboard Upgrades */
+.sidebar-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.job-pill {
+  text-align: center;
+  font-size: 11px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+.job-pill.running { border-color: var(--accent); color: var(--accent); }
+.job-pill.completed { border-color: var(--ok); color: var(--ok); }
+.job-pill.failed { border-color: var(--err); color: var(--err); }
+
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.studio-box {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.studio-box-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+.btn-sm { padding: 4px 10px; font-size: 11px; }
+.chip-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.clip-chip {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 11px;
+  cursor: pointer;
+}
+.clip-chip:hover { border-color: var(--accent); color: var(--accent); }
+.shots-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.shot-pill {
+  background: #141a29;
+  border: 1px solid #2a3958;
+  border-radius: 6px;
+  padding: 5px 8px;
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.shot-pill button {
+  background: transparent;
+  border: none;
+  color: var(--err);
+  cursor: pointer;
+  font-weight: 700;
+}
 .modal {
   width: 440px; max-width: 94vw;
   background: var(--surface);

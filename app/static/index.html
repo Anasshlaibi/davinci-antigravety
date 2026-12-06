@@ -57,15 +57,20 @@
         <label class="check"><input type="checkbox" id="chk-render" /> Queue Render</label>
         <label class="check"><input type="checkbox" id="chk-start-render" /> Start Render Immediately</label>
       </div>
+
+      <div class="sidebar-actions">
+        <button class="btn btn-primary full-w" id="btn-execute-sidebar">Execute Direct in Resolve</button>
+        <div class="job-pill" id="job-pill">Idle</div>
+      </div>
     </aside>
 
     <section class="panel">
       <nav class="tabs">
         <button class="tab active" data-tab="tab-director">1. Director Chat &amp; Inspiration</button>
-        <button class="tab" data-tab="tab-assembly">2. Brief &amp; Assembly</button>
-        <button class="tab" data-tab="tab-gfx">3. Graphics &amp; Subtitles</button>
+        <button class="tab" data-tab="tab-assembly">2. Brief, Shots &amp; Beat Snap</button>
+        <button class="tab" data-tab="tab-gfx">3. Graphics, Audio &amp; Subtitles</button>
         <button class="tab" data-tab="tab-color">4. Color &amp; Export</button>
-        <button class="tab" data-tab="tab-batch">5. Batch Revision Box</button>
+        <button class="tab" data-tab="tab-batch">5. Batch Revision &amp; JSON</button>
       </nav>
 
       <!-- Tab 1 (Default First View) -->
@@ -122,13 +127,34 @@
             <select id="pacing"></select>
           </div>
         </div>
+        <div class="grid-2">
+          <div class="field">
+            <label class="check"><input type="checkbox" id="snap_to_beat" /> Snap Cuts to Music Beats (`music_path`)</label>
+          </div>
+          <div class="field">
+            <label class="check"><input type="checkbox" id="rebuild" /> Rebuild Existing Timeline (`rebuild: true`)</label>
+          </div>
+        </div>
+
+        <div class="studio-box">
+          <div class="studio-box-head">
+            <strong>Shot List &amp; Resolve Bin Clips</strong>
+            <div class="action-row">
+              <button class="btn btn-secondary btn-sm" id="btn-load-bin-clips">Load Bin Clips</button>
+              <button class="btn btn-secondary btn-sm" id="btn-clear-shots">Clear Shots</button>
+            </div>
+          </div>
+          <div id="bin-clips-bar" class="chip-bar"></div>
+          <div id="shots-strip" class="shots-strip"></div>
+        </div>
+
         <div class="field">
           <label for="script_text">Script / Voiceover / Beat Sheet</label>
-          <textarea id="script_text" rows="8" placeholder="Paste voiceover, Darija/French script, or beat-synced cut notes here..."></textarea>
+          <textarea id="script_text" rows="5" placeholder="Paste voiceover, Darija/French script, or beat-synced cut notes here..."></textarea>
         </div>
       </div>
 
-      <!-- Tab 2 -->
+      <!-- Tab 3 -->
       <div class="tab-content" id="tab-gfx">
         <div class="grid-2">
           <div class="field">
@@ -166,6 +192,52 @@
             <label for="color_hex">Brand Accent Color</label>
             <input type="color" id="color_hex" value="#FF8A16" />
           </div>
+        </div>
+
+        <div class="studio-box">
+          <div class="studio-box-head"><strong>Audio Mix, LUFS &amp; SFX</strong></div>
+          <div class="grid-3">
+            <div class="field">
+              <label for="dialogue_audio">Dialogue Audio Path</label>
+              <input type="text" id="dialogue_audio" placeholder="C:/path/to/voice.wav" />
+            </div>
+            <div class="field">
+              <label for="music_path">Music Track Path</label>
+              <input type="text" id="music_path" placeholder="C:/path/to/music.mp3" />
+            </div>
+            <div class="field">
+              <label for="sfx_path">Cut SFX Path</label>
+              <input type="text" id="sfx_path" placeholder="C:/path/to/whoosh.wav" />
+            </div>
+          </div>
+          <div class="grid-3">
+            <div class="field">
+              <label for="target_lufs">Target LUFS</label>
+              <input type="number" id="target_lufs" value="-14" step="0.5" min="-30" max="0" />
+            </div>
+            <div class="field">
+              <label for="music_bed_db">Music Bed (dB)</label>
+              <input type="number" id="music_bed_db" value="-16" step="1" min="-48" max="0" />
+            </div>
+            <div class="field">
+              <label for="cue_mode">Subtitle Cue Mode</label>
+              <select id="cue_mode">
+                <option value="phrase">Phrase (3-4 words)</option>
+                <option value="word">Word-by-Word</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="studio-box">
+          <div class="studio-box-head">
+            <label class="check"><input type="checkbox" id="use_existing_transcript" /> Use Edited `transcript.json`</label>
+            <div class="action-row">
+              <button class="btn btn-secondary btn-sm" id="btn-load-transcript">Load Transcript</button>
+              <button class="btn btn-secondary btn-sm" id="btn-save-transcript">Save Transcript</button>
+            </div>
+          </div>
+          <textarea id="transcript_editor" rows="4" placeholder='Click "Load Transcript" after ASR runs to edit word text/timestamps...'></textarea>
         </div>
       </div>
 

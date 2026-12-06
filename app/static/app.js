@@ -12,25 +12,82 @@ const FORM_FIELDS = [
   "title_text",
   "font",
   "color_hex",
+  "dialogue_audio",
+  "music_path",
+  "sfx_path",
+  "target_lufs",
+  "music_bed_db",
+  "cue_mode",
   "drx_grade",
   "render_preset",
   "render_name",
   "revision_notes",
 ];
 
+const CHECK_FIELDS = ["snap_to_beat", "rebuild", "use_existing_transcript"];
+
 let CLIENTS_MAP = {};
+let CURRENT_SHOTS = [];
 
 function log(msg) {
   $("output-log").textContent = typeof msg === "string" ? msg : JSON.stringify(msg, null, 2);
+}
+
+function setJobPill(status, text) {
+  const pill = $("job-pill");
+  if (!pill) return;
+  pill.className = `job-pill ${status || ""}`;
+  pill.textContent = text;
+}
+
+function renderShotsStrip() {
+  const strip = $("shots-strip");
+  if (!strip) return;
+  strip.textContent = "";
+  if (CURRENT_SHOTS.length === 0) {
+    const empty = document.createElement("span");
+    empty.style.fontSize = "11px";
+    empty.style.color = "#9aa4b8";
+    empty.textContent = "No manual shots added (will auto-assemble video clips from Target Bin).";
+    strip.appendChild(empty);
+    return;
+  }
+  CURRENT_SHOTS.forEach((s, idx) => {
+    const pill = document.createElement("span");
+    pill.className = "shot-pill";
+    const lbl = document.createElement("span");
+    lbl.textContent = `${idx + 1}. ${s.clip_name || s.name || "Clip"}`;
+    const rm = document.createElement("button");
+    rm.textContent = "×";
+    rm.title = "Remove shot";
+    rm.addEventListener("click", () => {
+      CURRENT_SHOTS.splice(idx, 1);
+      renderShotsStrip();
+      updateJsonPreview();
+    });
+    pill.appendChild(lbl);
+    pill.appendChild(rm);
+    strip.appendChild(pill);
+  });
 }
 
 function collectConfig() {
   const cfg = {
     name: $("project-select").value || "default-session",
     client_id: $("client-select").value || "",
+    shots: CURRENT_SHOTS,
   };
   for (const id of FORM_FIELDS) {
-    cfg[id] = $(id).value;
+    const el = $(id);
+    if (!el) continue;
+    if (id === "target_lufs" || id === "music_bed_db") {
+      cfg[id] = el.value === "" ? -14 : Number(el.value);
+    } else {
+      cfg[id] = el.value;
+    }
+  }
+  for (const id of CHECK_FIELDS) {
+    if ($(id)) cfg[id] = Boolean($(id).checked);
   }
   return cfg;
 }
@@ -44,6 +101,15 @@ function applyConfig(cfg) {
     if (cfg[id] !== undefined && $(id)) {
       $(id).value = cfg[id];
     }
+  }
+  for (const id of CHECK_FIELDS) {
+    if (cfg[id] !== undefined && $(id)) {
+      $(id).checked = Boolean(cfg[id]);
+    }
+  }
+  if (Array.isArray(cfg.shots)) {
+    CURRENT_SHOTS = [...cfg.shots];
+    renderShotsStrip();
   }
   updateJsonPreview();
 }
@@ -279,6 +345,7 @@ async function backupTimeline() {
 
 async function executeDirect() {
   log("Queueing Resolve job...");
+  setJobPill("running", "Queueing...");
   const payload = {
     project_name: $("project-select").value || "default-session",
     run_assembly: $("chk-assembly").checked,
@@ -311,9 +378,11 @@ async function executeDirect() {
     const job = await jr.json();
     if (job.status === "completed" || job.status === "failed") {
       log(job);
+      setJobPill(job.status, `${job.status.toUpperCase()} (${queued.job_id})`);
       await refreshState();
       return;
     }
+    setJobPill("running", `${job.status}...`);
     log(`Job ${queued.job_id}: ${job.status}...`);
   }
 }
@@ -498,6 +567,56 @@ async function copyAntigravityHandoff() {
   log("Copied Antigravity handoff (workspace + pictures + script) to clipboard:\n\n" + handoff);
 }
 
+async function loadBinClips() {
+  const binName = $("target_bin").value || "Master";
+  const res = await fetch(`/api/resolve/bin-clips?bin_name=${encodeURIComponent(binName)}`);
+  const data = await res.json();
+  const bar = $("bin-clips-bar");
+  bar.textContent = "";
+  if (!data.connected || !data.clips || data.clips.length === 0) {
+    const note = document.createElement("span");
+    note.style.fontSize = "11px";
+    note.style.color = "#9aa4b8";
+    note.textContent = data.connected ? `No clips in bin '${binName}'.` : "Resolve offline — open Resolve to pick bin clips.";
+    bar.appendChild(note);
+    return;
+  }
+  for (const c of data.clips) {
+    const chip = document.createElement("button");
+    chip.className = "clip-chip";
+    chip.textContent = `+ ${c.name} (${c.fps || "?"}fps)`;
+    chip.addEventListener("click", () => {
+      CURRENT_SHOTS.push({ clip_name: c.name, source_start_sec: 0.0, source_end_sec: 2.0 });
+      renderShotsStrip();
+      updateJsonPreview();
+    });
+    bar.appendChild(chip);
+  }
+}
+
+async function loadTranscript() {
+  const projName = $("project-select").value || "default-session";
+  const res = await fetch(`/api/projects/${encodeURIComponent(projName)}/transcript`);
+  const data = await res.json();
+  $("transcript_editor").value = JSON.stringify(data, null, 2);
+  log(data.exists ? "Loaded transcript.json" : "No transcript.json yet — run ASR first.");
+}
+
+async function saveTranscript() {
+  const projName = $("project-select").value || "default-session";
+  try {
+    const parsed = JSON.parse($("transcript_editor").value || "{}");
+    const res = await fetch(`/api/projects/${encodeURIComponent(projName)}/transcript`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(parsed),
+    });
+    log(await res.json());
+  } catch (err) {
+    log(`Invalid transcript JSON: ${err}`);
+  }
+}
+
 document.querySelectorAll(".tab").forEach((btn) => {
   btn.addEventListener("click", () => {
     document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
@@ -508,8 +627,13 @@ document.querySelectorAll(".tab").forEach((btn) => {
 });
 
 for (const id of FORM_FIELDS) {
-  $(id).addEventListener("input", updateJsonPreview);
-  $(id).addEventListener("change", updateJsonPreview);
+  if ($(id)) {
+    $(id).addEventListener("input", updateJsonPreview);
+    $(id).addEventListener("change", updateJsonPreview);
+  }
+}
+for (const id of CHECK_FIELDS) {
+  if ($(id)) $(id).addEventListener("change", updateJsonPreview);
 }
 
 $("client-select").addEventListener("change", (e) => applyClientProfileDefaults(e.target.value));
@@ -523,6 +647,15 @@ $("btn-create-project").addEventListener("click", createProject);
 $("project-select").addEventListener("change", loadSelectedProject);
 $("btn-save-plan").addEventListener("click", savePlan);
 $("btn-execute").addEventListener("click", executeDirect);
+$("btn-execute-sidebar").addEventListener("click", executeDirect);
+$("btn-load-bin-clips").addEventListener("click", loadBinClips);
+$("btn-clear-shots").addEventListener("click", () => {
+  CURRENT_SHOTS = [];
+  renderShotsStrip();
+  updateJsonPreview();
+});
+$("btn-load-transcript").addEventListener("click", loadTranscript);
+$("btn-save-transcript").addEventListener("click", saveTranscript);
 $("btn-copy-prompt").addEventListener("click", copyLeanPrompt);
 $("btn-save-insp").addEventListener("click", saveInspiration);
 $("btn-handoff-agent").addEventListener("click", copyAntigravityHandoff);

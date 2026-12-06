@@ -405,6 +405,57 @@ def get_project_logs(name: str, limit: int = 50) -> dict[str, Any]:
     return {"name": slug, "logs": ProjectLogger(proj_dir).read_recent(limit=limit)}
 
 
+@app.get("/api/resolve/bin-clips")
+def get_bin_clips(bin_name: str = "Master") -> dict[str, Any]:
+    if not bridge.is_connected():
+        return {"connected": False, "bin": bin_name, "clips": []}
+
+    def _fetch() -> dict[str, Any]:
+        _, proj, _ = bridge.get_project_and_timeline()
+        mp = proj.GetMediaPool()
+        root = mp.GetRootFolder()
+        target = root
+        if bin_name and bin_name.lower() != root.GetName().lower():
+            for sub in root.GetSubFolderList() or []:
+                if sub.GetName().lower() == bin_name.lower():
+                    target = sub
+                    break
+        clips = []
+        for c in target.GetClipList() or []:
+            clips.append({
+                "name": c.GetName(),
+                "type": str(c.GetClipProperty("Type") or ""),
+                "fps": str(c.GetClipProperty("FPS") or ""),
+                "resolution": str(c.GetClipProperty("Resolution") or ""),
+                "duration": str(c.GetClipProperty("Duration") or ""),
+            })
+        return {"connected": True, "bin": target.GetName(), "clips": clips}
+
+    try:
+        return bridge.run_locked(_fetch)
+    except Exception as exc:
+        return {"connected": False, "bin": bin_name, "clips": [], "error": str(exc)}
+
+
+@app.get("/api/projects/{name}/transcript")
+def get_project_transcript(name: str) -> dict[str, Any]:
+    slug = _safe_slug(name)
+    t_path = PROJECTS_DIR / slug / "transcript.json"
+    if not t_path.exists():
+        return {"exists": False, "words": []}
+    return {"exists": True, **json.loads(t_path.read_text(encoding="utf-8"))}
+
+
+@app.put("/api/projects/{name}/transcript")
+def save_project_transcript(name: str, payload: dict[str, Any]) -> dict[str, Any]:
+    slug = _safe_slug(name)
+    proj_dir = PROJECTS_DIR / slug
+    proj_dir.mkdir(parents=True, exist_ok=True)
+    t_path = proj_dir / "transcript.json"
+    t_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+    return {"saved": True, "path": str(t_path)}
+
+
 @app.get("/api/projects/{name}/inspiration")
 def get_project_inspiration(name: str) -> dict[str, Any]:
     slug = _safe_slug(name)
