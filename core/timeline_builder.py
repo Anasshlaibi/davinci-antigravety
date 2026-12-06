@@ -8,7 +8,9 @@ import re
 from pathlib import Path
 from typing import Any
 
+from .beat_detect import BeatDetector
 from .resolve_bridge import ResolveBridge
+from .subtitles import SubtitleEngine
 
 
 PLATFORM_PRESETS: dict[str, dict[str, Any]] = {
@@ -165,6 +167,19 @@ class TimelineBuilder:
                     })
                     rec_cursor += rec_frames
 
+            beat_info = None
+            if plan.get("snap_to_beat") and plan.get("music_path"):
+                mpath = Path(str(plan["music_path"]))
+                if mpath.exists():
+                    beat_info = BeatDetector.detect_beats(mpath)
+                    if beat_info.get("beats_sec"):
+                        shots = BeatDetector.snap_shots_to_beats(
+                            shots,
+                            beat_info["beats_sec"],
+                            tl_fps=tl_fps,
+                            tl_start_frame=int(tl.GetStartFrame() or 0),
+                        )
+
             append_specs: list[dict[str, Any]] = []
             prop_overrides: list[dict[str, float]] = []
 
@@ -230,6 +245,7 @@ class TimelineBuilder:
                 "fps": tl_fps,
                 "placed_shots": len(placed),
                 "shots": placed,
+                "beat_snap": beat_info,
                 "backup": backup_info,
             }
 
@@ -251,24 +267,10 @@ class TimelineBuilder:
         out_path: Path,
         words_per_cue: int = 4,
     ) -> Path:
-        """Offline even-spacing fallback .srt generator (used only when ASR is unavailable)."""
-        words = [w for w in re.split(r"\s+", script_text.strip()) if w]
-        if not words:
-            out_path.write_text("", encoding="utf-8")
-            return out_path
-
-        chunks = [" ".join(words[i : i + words_per_cue]) for i in range(0, len(words), words_per_cue)]
-        step = max(0.4, total_duration_s / max(1, len(chunks)))
-        lines: list[str] = []
-        for idx, chunk in enumerate(chunks, start=1):
-            t0 = (idx - 1) * step
-            t1 = min(total_duration_s, idx * step - 0.04)
-            if t1 <= t0:
-                t1 = t0 + 0.35
-            lines.append(f"{idx}\n{cls._format_srt_time(t0)} --> {cls._format_srt_time(t1)}\n{chunk}\n")
-
-        out_path.parent.mkdir(parents=True, exist_ok=True)
-        out_path.write_text("\n".join(lines), encoding="utf-8")
+        """Offline even-spacing fallback .srt generator (delegates to SubtitleEngine)."""
+        SubtitleEngine.generate_srt_even_fallback(
+            script_text, total_duration_s, out_path, words_per_cue=words_per_cue
+        )
         return out_path
 
     @staticmethod

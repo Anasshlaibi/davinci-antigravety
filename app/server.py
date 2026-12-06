@@ -22,6 +22,8 @@ if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
 from core import (  # noqa: E402
+    AudioEngine,
+    BeatDetector,
     FusionTemplateEngine,
     GradeAndRenderEngine,
     PACING_PRESETS,
@@ -29,6 +31,7 @@ from core import (  # noqa: E402
     RENDER_PRESETS,
     ResolveBridge,
     StyleLearner,
+    SubtitleEngine,
     TimelineBuilder,
 )
 
@@ -45,6 +48,8 @@ timeline_builder = TimelineBuilder(bridge)
 fusion_engine = FusionTemplateEngine()
 grade_engine = GradeAndRenderEngine()
 style_learner = StyleLearner(bridge)
+subtitle_engine = SubtitleEngine()
+audio_engine = AudioEngine()
 
 # Single-worker executor guarantees all heavy Resolve jobs run sequentially without racing.
 _JOB_EXECUTOR = ThreadPoolExecutor(max_workers=1, thread_name_prefix="resolve-worker")
@@ -115,15 +120,37 @@ def _run_execute_pipeline(req: ExecuteReq, proj_slug: str) -> dict[str, Any]:
 
     results: dict[str, Any] = {"project_workspace": proj_slug, "steps": {}}
 
-    if cfg.get("script_text", "").strip():
-        srt_path = proj_dir / "subtitles.srt"
-        TimelineBuilder.generate_srt(cfg["script_text"], 30.0, srt_path)
-        results["steps"]["subtitles_srt"] = str(srt_path)
-
     if req.run_assembly:
         results["steps"]["assembly"] = timeline_builder.build_from_plan(
             cfg, backup_first=req.backup_first
         )
+
+    dialogue_audio = Path(cfg["dialogue_audio"]) if cfg.get("dialogue_audio") else None
+    if (dialogue_audio and dialogue_audio.exists()) or cfg.get("script_text", "").strip():
+        srt_path = proj_dir / "subtitles.srt"
+        results["steps"]["subtitles"] = subtitle_engine.generate_and_import(
+            bridge=bridge if req.run_assembly else None,
+            audio_path=dialogue_audio,
+            out_path=srt_path,
+            model_size=cfg.get("asr_model_size", "small"),
+            language=cfg.get("subtitle_language", "Darija"),
+            cue_mode=cfg.get("cue_mode", "phrase"),
+            subtitle_style=cfg.get("subtitle_style", "Bold Pop"),
+            fallback_script=cfg.get("script_text", ""),
+            fallback_duration_s=float(cfg.get("duration_s", 30.0)),
+            import_to_resolve=bool(req.run_assembly),
+        )
+
+    if cfg.get("music_path") and dialogue_audio and dialogue_audio.exists():
+        music_p = Path(cfg["music_path"])
+        if music_p.exists():
+            mix_out = proj_dir / "audio" / "ducked_mix.wav"
+            results["steps"]["audio_mix"] = audio_engine.duck_music_under_dialogue(
+                dialogue_audio,
+                music_p,
+                mix_out,
+                target_lufs=float(cfg.get("target_lufs", -14.0)),
+            )
 
     if req.run_fusion and cfg.get("fusion_template"):
         comp_out = proj_dir / f"custom_{cfg['fusion_template']}"

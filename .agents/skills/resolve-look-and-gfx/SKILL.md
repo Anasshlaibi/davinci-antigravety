@@ -1,16 +1,20 @@
 ---
 name: resolve-look-and-gfx
-description: Fusion .comp template injection (text, colors, fonts like Kufam), subtitle generation, and .drx PowerGrade color grading via core/fusion_templates.py and core/grade_and_render.py.
+description: Manifest-driven Fusion .comp template injection, local faster-whisper RTL/Darija/French/English subtitles, and .drx PowerGrade application via core/fusion_templates.py, core/subtitles.py, and core/grade_and_render.py.
 ---
 
 # Resolve Look & Graphics
 
-Use `core/fusion_templates.py` and `core/grade_and_render.py` with reusable assets in `templates/comp/` and `templates/drx/`.
+Use `core/` modules with templates in `templates/comp/` (`.comp` + `.manifest.json`) and `templates/drx/`.
 
-## Workflow
-1. **Fusion `.comp` Templates (`core/fusion_templates.py`):**
-   - Parameterize `TextPlus` / `StyledText`, `Font` (e.g. `Kufam`, `Bahnschrift`), and `Red1/Green1/Blue1` colors cleanly into a `.comp` template in `templates/comp/` and load onto timeline items.
-   - Support Arabic/Darija/French/English subtitle tracks or `.srt` import.
-2. **Color Grading (`core/grade_and_render.py`):**
-   - Preserve a backup local color version (`00_Ungraded_Backup`) before applying any `.drx` PowerGrade from `templates/drx/` (e.g. `nraw_norbagama_10node_tree.drx`, `Commercial-Final.drx`, `Creamy-Daylight.drx`).
-   - Stay on the `edit` page when exporting verification stills (`ExportCurrentFrameAsStill`).
+## Exact Functions & Classes
+1. **`FusionTemplateEngine` (`core/fusion_templates.py`):**
+   - `list_templates()` / `get_manifest(template_name)`: Reads `templates/comp/<name>.manifest.json`.
+   - `build_customized_comp(template_name, overrides, out_path)`: Applies `title`, `subtitle`, `font`, `font_style`, `accent_color`, `logo_path`, `position_y`, or `glow_gain` strictly to manifest-declared tools and returns a change report (raises `ValueError` if nothing matched).
+   - `apply_to_live_item(bridge, template_name, overrides, track_index=1, item_index=0)`: Updates live Fusion tool inputs under `bridge.run_locked`.
+2. **`SubtitleEngine` (`core/subtitles.py`):**
+   - `transcribe_words(audio_path, model_size="small", language=None)`: Local `faster-whisper` word timestamps (in-process or `.venv-iris-asr`).
+   - `build_cues(words, cue_mode="phrase", ...)` & `shape_rtl_text(text, language)`: Word-by-word or phrase cues with Arabic/Darija RTL shaping.
+   - `generate_and_import(...)`: Writes `.srt` (or explicit `generate_srt_even_fallback` when offline) and imports into Resolve Media Pool / subtitle track (`import_srt_to_resolve`).
+3. **`GradeAndRenderEngine` (`core/grade_and_render.py`):**
+   - `apply_drx_grade(bridge, drx_name, track_index=1, item_indices=None, backup_version=True)`: Creates `00_Ungraded_Backup` before calling `ApplyGradeFromDRX`.
