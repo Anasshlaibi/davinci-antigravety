@@ -44,5 +44,65 @@
       "script_text": "[0.0s - 1.5s HOOK] HI — default-session\n[1.5s - 6.0s BODY] Fast B-roll cuts (fast_reel) matching reference mood.\n[6.0s - 9.0s CTA] Clear offer + brand outro (Career-Managers-Morning.comp)."
     },
     "timestamp": "2026-12-06T15:35:02"
+  },
+  {
+    "role": "user",
+    "text": "hi",
+    "timestamp": "2026-12-06T15:37:16"
+  },
+  {
+    "role": "assistant",
+    "text": "Hey! I'm your local Creative Director for your active workspace (no reference images uploaded yet).\nUpload a reference image or paste your rough script on the left, then tell me:\n• What's the offer or topic? (e.g. 'White Friday promo in Darija, fast reel')\n• Or paste a quote in \"...\" for the hook title.",
+    "timestamp": "2026-12-06T15:37:16"
+  },
+  {
+    "role": "user",
+    "text": "do u speak emglich",
+    "timestamp": "2026-12-06T15:37:28"
+  },
+  {
+    "role": "assistant",
+    "text": "Director Plan (Active Workspace):\n• Pacing: fast_reel | Subtitles: Darija (Kufam)\n• Title/Hook: DO U SPEAK EMGLICH\n• Template: Career-Managers-Morning.comp | Grade: Commercial-Final.drx\n\nDraft Script:\n[0.0s - 1.5s HOOK] DO U SPEAK EMGLICH — default-session\n[1.5s - 6.0s BODY] Fast B-roll cuts (fast_reel) matching reference mood.\n[6.0s - 9.0s CTA] Clear offer + brand outro (Career-Managers-Morning.comp).",
+    "suggested_config": {
+      "pacing": "fast_reel",
+      "subtitle_language": "Darija",
+      "color_hex": "#ff8a16",
+      "font": "Kufam",
+      "title_text": "DO U SPEAK EMGLICH",
+      "fusion_template": "Career-Managers-Morning.comp",
+      "drx_grade": "Commercial-Final.drx",
+      "script_text": "[0.0s - 1.5s HOOK] DO U SPEAK EMGLICH — default-session\n[1.5s - 6.0s BODY] Fast B-roll cuts (fast_reel) matching reference mood.\n[6.0s - 9.0s CTA] Clear offer + brand outro (Career-Managers-Morning.comp)."
+    },
+    "timestamp": "2026-12-06T15:37:28"
+  },
+  {
+    "role": "user",
+    "text": "hey",
+    "timestamp": "2026-12-06T15:37:36"
+  },
+  {
+    "role": "assistant",
+    "text": "Hey! I'm your local Creative Director for your active workspace (no reference images uploaded yet).\nUpload a reference image or paste your rough script on the left, then tell me:\n• What's the offer or topic? (e.g. 'White Friday promo in Darija, fast reel')\n• Or paste a quote in \"...\" for the hook title.",
+    "timestamp": "2026-12-06T15:37:36"
+  },
+  {
+    "role": "user",
+    "text": "do you speak engelich",
+    "timestamp": "2026-12-06T15:37:44"
+  },
+  {
+    "role": "assistant",
+    "text": "Director Plan (Active Workspace):\n• Pacing: fast_reel | Subtitles: Darija (Kufam)\n• Title/Hook: DO YOU SPEAK ENGELICH\n• Template: Career-Managers-Morning.comp | Grade: Commercial-Final.drx\n\nDraft Script:\n[0.0s - 1.5s HOOK] DO YOU SPEAK ENGELICH — default-session\n[1.5s - 6.0s BODY] Fast B-roll cuts (fast_reel) matching reference mood.\n[6.0s - 9.0s CTA] Clear offer + brand outro (Career-Managers-Morning.comp).",
+    "suggested_config": {
+      "pacing": "fast_reel",
+      "subtitle_language": "Darija",
+      "color_hex": "#ff8a16",
+      "font": "Kufam",
+      "title_text": "DO YOU SPEAK ENGELICH",
+      "fusion_template": "Career-Managers-Morning.comp",
+      "drx_grade": "Commercial-Final.drx",
+      "script_text": "[0.0s - 1.5s HOOK] DO YOU SPEAK ENGELICH — default-session\n[1.5s - 6.0s BODY] Fast B-roll cuts (fast_reel) matching reference mood.\n[6.0s - 9.0s CTA] Clear offer + brand outro (Career-Managers-Morning.comp)."
+    },
+    "timestamp": "2026-12-06T15:37:44"
   }
 ]

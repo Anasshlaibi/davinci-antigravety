@@ -480,6 +480,24 @@ async function sendDirectorChat() {
   await loadInspiration();
 }
 
+async function copyAntigravityHandoff() {
+  const cfg = collectConfig();
+  const inspRes = await fetch(`/api/projects/${encodeURIComponent(cfg.name)}/inspiration`);
+  const insp = inspRes.ok ? await inspRes.json() : { refs: [], chat: [] };
+  const refPaths = (insp.refs || []).map((r) => `- ${r.path || r.filename} (accent ${r.accent_hex})`).join("\n");
+  const lastUser = [...(insp.chat || [])].reverse().find((m) => m.role === "user")?.text || "";
+  const handoff = [
+    `Antigravity Handoff | Workspace: projects/${cfg.name}/edit-plan.json`,
+    cfg.client_id ? `Client: ${cfg.client_id}` : null,
+    refPaths ? `Reference Pictures:\n${refPaths}` : null,
+    $("insp-notes").value ? `Inspiration Notes: ${$("insp-notes").value}` : null,
+    $("insp-script-draft").value ? `Picture Script:\n${$("insp-script-draft").value}` : null,
+    lastUser ? `Latest Director Request: ${lastUser}` : null,
+  ].filter(Boolean).join("\n\n");
+  await navigator.clipboard.writeText(handoff);
+  log("Copied Antigravity handoff (workspace + pictures + script) to clipboard:\n\n" + handoff);
+}
+
 document.querySelectorAll(".tab").forEach((btn) => {
   btn.addEventListener("click", () => {
     document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
@@ -507,6 +525,7 @@ $("btn-save-plan").addEventListener("click", savePlan);
 $("btn-execute").addEventListener("click", executeDirect);
 $("btn-copy-prompt").addEventListener("click", copyLeanPrompt);
 $("btn-save-insp").addEventListener("click", saveInspiration);
+$("btn-handoff-agent").addEventListener("click", copyAntigravityHandoff);
 $("insp-file").addEventListener("change", (e) => {
   if (e.target.files && e.target.files.length) uploadInspirationFiles(e.target.files);
 });

@@ -467,6 +467,7 @@ def director_agent_chat(name: str, req: DirectorChatReq) -> dict[str, Any]:
             current_config=req.current_config,
             available_templates=tpl_names,
             available_drx=drx_names,
+            resolve_state=bridge.get_live_state(),
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc

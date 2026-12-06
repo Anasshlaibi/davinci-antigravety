@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
+import urllib.request
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -33,17 +35,49 @@ def extract_dominant_hex(image_path: Path) -> str:
         if len(raw) < 3:
             return "#FF8A16"
         pixels = np.frombuffer(raw[: (len(raw) // 3) * 3], dtype=np.uint8).reshape(-1, 3).astype(np.float32)
-        # Prefer saturated pixels over pure black/white/gray backgrounds
         sat = pixels.max(axis=1) - pixels.min(axis=1)
         bright = pixels.mean(axis=1)
         mask = (sat > 25) & (bright > 25) & (bright < 240)
         chosen = pixels[mask] if np.any(mask) else pixels
-        # Pick median RGB of top-saturated subset
         top_idx = np.argsort(chosen.max(axis=1) - chosen.min(axis=1))[-max(1, len(chosen) // 3) :]
         rgb = np.median(chosen[top_idx], axis=0).astype(int)
         return f"#{int(rgb[0]):02X}{int(rgb[1]):02X}{int(rgb[2]):02X}"
     except Exception:
         return "#FF8A16"
+
+
+def _try_local_ollama(prompt: str, system_prompt: str) -> tuple[str, str] | None:
+    """Optionally query a local Ollama server (0-token) if running on localhost:11434."""
+    base_url = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")
+    model = os.environ.get("OLLAMA_MODEL", "")
+    try:
+        if not model:
+            with urllib.request.urlopen(f"{base_url}/api/tags", timeout=0.6) as resp:
+                tags = json.loads(resp.read().decode("utf-8"))
+                models = [m.get("name") for m in tags.get("models", []) if m.get("name")]
+                if not models:
+                    return None
+                model = models[0]
+        payload = json.dumps({
+            "model": model,
+            "system": system_prompt,
+            "prompt": prompt,
+            "stream": False,
+        }).encode("utf-8")
+        req = urllib.request.Request(
+            f"{base_url}/api/generate",
+            data=payload,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=15.0) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            txt = str(data.get("response") or "").strip()
+            if txt:
+                return txt, f"ollama:{model}"
+    except Exception:
+        return None
+    return None
 
 
 class DirectorAgent:
@@ -81,6 +115,7 @@ class DirectorAgent:
         refs = [
             {
                 "filename": p.name,
+                "path": str(p),
                 "accent_hex": meta.get("ref_colors", {}).get(p.name, "#FF8A16"),
             }
             for p in sorted(refs_dir.iterdir(), key=lambda x: x.name.lower())
@@ -128,7 +163,7 @@ class DirectorAgent:
                 pass
         meta.setdefault("ref_colors", {})[safe_name] = accent
         meta_path.write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8")
-        return {"filename": safe_name, "accent_hex": accent}
+        return {"filename": safe_name, "path": str(dest), "accent_hex": accent}
 
     @classmethod
     def chat(
@@ -139,6 +174,7 @@ class DirectorAgent:
         current_config: dict[str, Any] | None = None,
         available_templates: list[str] | None = None,
         available_drx: list[str] | None = None,
+        resolve_state: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         msg = message.strip()
         if not msg:
@@ -149,28 +185,58 @@ class DirectorAgent:
         cfg = current_config or {}
         templates = available_templates or []
         drx_list = [d["name"] if isinstance(d, dict) else str(d) for d in (available_drx or [])]
+        r_state = resolve_state or {}
         msg_l = msg.lower()
 
-        # Conversational greeting handling (don't turn "hi" into a hook title!)
-        if re.fullmatch(r"(hi|hello|hey|yo|salam|salut|bonjour|marhaba|slm)[!.\s]*", msg_l):
-            client_label = profile.get("client_name") or "your active workspace"
-            ref_info = f"{len(state['refs'])} reference image(s) loaded" if state["refs"] else "no reference images uploaded yet"
-            reply = (
-                f"Hey! I'm your local Creative Director for {client_label} ({ref_info}).\n"
-                f"Upload a reference image or paste your rough script on the left, then tell me:\n"
-                f"• What's the offer or topic? (e.g. 'White Friday promo in Darija, fast reel')\n"
-                f"• Or paste a quote in \"...\" for the hook title."
-            )
+        def _save_and_return(reply_txt: str, suggested: dict[str, Any] | None, backend: str) -> dict[str, Any]:
             now = datetime.now().isoformat(timespec="seconds")
             chat = list(state["chat"])
             chat.append({"role": "user", "text": msg, "timestamp": now})
-            chat.append({"role": "assistant", "text": reply, "timestamp": now})
+            entry: dict[str, Any] = {"role": "assistant", "text": reply_txt, "backend": backend, "timestamp": now}
+            if suggested is not None:
+                entry["suggested_config"] = suggested
+            chat.append(entry)
             chat = chat[-60:]
             insp_dir = cls._insp_dir(project_dir)
             (insp_dir / "chat.json").write_text(json.dumps(chat, indent=2, ensure_ascii=False), encoding="utf-8")
-            return {"reply": reply, "suggested_config": None, "chat": chat, "refs": state["refs"]}
+            return {
+                "reply": reply_txt,
+                "suggested_config": suggested,
+                "backend": backend,
+                "chat": chat,
+                "refs": state["refs"],
+            }
 
-        # Infer pacing, language, color, font, template, and hook from message + profile + inspiration
+        # 1. Conversational greetings
+        if re.fullmatch(r"(hi|hello|hey|yo|salam|salut|bonjour|marhaba|slm)[!.\s]*", msg_l):
+            client_label = profile.get("client_name") or cfg.get("name") or "your active workspace"
+            ref_info = f"{len(state['refs'])} reference image(s) loaded" if state["refs"] else "no reference images yet"
+            bins = r_state.get("bins") or []
+            bin_note = f" | Resolve bins: {', '.join(bins[:4])}" if bins else ""
+            reply = (
+                f"Hey! I'm ready on {client_label} ({ref_info}{bin_note}).\n"
+                f"Tell me what you want to make — for example:\n"
+                f"• \"Fast Darija White Friday promo reel with hook 'MARHBA BIKOM'\"\n"
+                f"• \"Cinematic French brand story with soft color grade\"\n"
+                f"• Or upload a reference screenshot on the left so I pull its accent color."
+            )
+            return _save_and_return(reply, None, "local_director_0token")
+
+        # 2. Questions about current Resolve / Workspace state
+        if any(k in msg_l for k in ("status", "what bin", "which bin", "what clips", "what timeline")):
+            tl_name = r_state.get("timeline") or "None"
+            proj_name = r_state.get("project") or "None"
+            bins = ", ".join(r_state.get("bins") or []) or "None"
+            reply = (
+                f"Resolve Live Status:\n"
+                f"• Connected: {bool(r_state.get('connected'))}\n"
+                f"• Project: {proj_name} | Active Timeline: {tl_name}\n"
+                f"• Media Pool Bins: {bins}\n"
+                f"• Loaded Reference Images: {len(state['refs'])}"
+            )
+            return _save_and_return(reply, None, "local_director_0token")
+
+        # 3. Extract creative intent & build suggested_config
         pacing = cfg.get("pacing") or profile.get("pacing_rules", {}).get("preset") or "fast_reel"
         if any(k in msg_l for k in ("fast", "energetic", "reel", "tiktok", "punchy", "promo", "hype")):
             pacing = "fast_reel"
@@ -204,7 +270,6 @@ class DirectorAgent:
 
         chosen_drx = cfg.get("drx_grade") or profile.get("default_drx") or (drx_list[0] if drx_list else "")
 
-        # Extract or build a hook/title & script draft
         quoted = re.search(r'["\']([^"\']{3,60})["\']', msg)
         title_text = quoted.group(1) if quoted else (cfg.get("title_text") or msg[:48].strip().upper())
 
@@ -230,8 +295,19 @@ class DirectorAgent:
             "script_text": script_draft,
         }
 
+        # 4. If a local Ollama model is running, let it generate a conversational director response
+        ollama_sys = (
+            f"You are a concise DaVinci Resolve Creative Director. "
+            f"Client: {profile.get('client_name') or 'Default'}, Language: {lang}, Pacing: {pacing}, "
+            f"Font: {font}, Accent: {accent_hex}, Template: {chosen_tpl}, Grade: {chosen_drx}, "
+            f"Ref images: {len(state['refs'])}. Keep your reply under 6 short lines."
+        )
+        ollama_res = _try_local_ollama(msg, ollama_sys)
+        if ollama_res:
+            return _save_and_return(ollama_res[0], suggested, ollama_res[1])
+
         ref_note = (
-            f"Picked up {len(state['refs'])} reference image(s) (dominant accent `{accent_hex}`). "
+            f"Picked up {len(state['refs'])} reference image(s) (dominant accent {accent_hex}).\n"
             if state["refs"]
             else ""
         )
@@ -243,14 +319,4 @@ class DirectorAgent:
             f"• Template: {chosen_tpl or 'None'} | Grade: {chosen_drx or 'None'}\n\n"
             f"Draft Script:\n{script_draft}"
         )
-
-        now = datetime.now().isoformat(timespec="seconds")
-        chat = list(state["chat"])
-        chat.append({"role": "user", "text": msg, "timestamp": now})
-        chat.append({"role": "assistant", "text": reply, "suggested_config": suggested, "timestamp": now})
-        chat = chat[-60:]
-
-        insp_dir = cls._insp_dir(project_dir)
-        (insp_dir / "chat.json").write_text(json.dumps(chat, indent=2, ensure_ascii=False), encoding="utf-8")
-
-        return {"reply": reply, "suggested_config": suggested, "chat": chat, "refs": state["refs"]}
+        return _save_and_return(reply, suggested, "local_director_0token")
