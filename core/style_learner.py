@@ -1,24 +1,56 @@
 """0-Token Edit Style Learner: extracts editing DNA from a finished Resolve timeline
-and merges metrics + concise EDIT-NOTES.md rules into clients/<client-id>/profile.json.
+and merges history/median/confidence metrics + EDIT-NOTES.md rules into clients/<client-id>/profile.json.
 """
 
 from __future__ import annotations
 
 import json
+import math
 import re
+import statistics
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from .beat_detect import BeatDetector
 from .resolve_bridge import ResolveBridge
 
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 CLIENTS_DIR = ROOT_DIR / "clients"
+MAX_HISTORY_SAMPLES = 50
 
 
 def _slug(name: str) -> str:
     return re.sub(r"[^a-zA-Z0-9_-]+", "-", name.strip()).strip("-").lower()
+
+
+def _median(values: list[float]) -> float:
+    return round(float(statistics.median(values)), 2) if values else 0.0
+
+
+def _iqr(values: list[float]) -> float:
+    if len(values) < 4:
+        return round(max(values) - min(values), 2) if len(values) >= 2 else 0.0
+    s = sorted(values)
+    mid = len(s) // 2
+    q1 = statistics.median(s[:mid])
+    q3 = statistics.median(s[mid + (len(s) % 2):])
+    return round(float(q3 - q1), 2)
+
+
+def _compute_confidence(cut_values: list[float]) -> dict[str, Any]:
+    n = len(cut_values)
+    if n == 0:
+        return {"score": 0.0, "level": "low", "samples": 0}
+    med = max(0.2, float(statistics.median(cut_values)))
+    iqr = _iqr(cut_values)
+    # Consistency drops when IQR is large relative to median cut duration
+    consistency = max(0.35, min(1.0, 1.0 - (iqr / (2.5 * med))))
+    sample_factor = 1.0 - math.exp(-n / 4.0)
+    score = round(min(1.0, max(0.05, sample_factor * consistency)), 2)
+    level = "high" if score >= 0.75 else ("medium" if score >= 0.4 else "low")
+    return {"score": score, "level": level, "samples": n}
 
 
 class StyleLearner:
@@ -94,7 +126,7 @@ class StyleLearner:
                 "sfx_intensity": "medium",
             },
             "learned_preferences": [],
-            "learned_stats": {"samples_analyzed": 0},
+            "learned_stats": {"samples_analyzed": 0, "confidence": {"score": 0.0, "level": "low", "samples": 0}},
         }
         if overrides:
             base.update(overrides)
@@ -237,20 +269,74 @@ class StyleLearner:
         }
 
     @staticmethod
-    def _extract_edit_notes_rules(edit_notes_path: Path, max_rules: int = 4) -> list[str]:
+    def parse_edit_notes(edit_notes_path: Path, max_rules: int = 10) -> dict[str, Any]:
+        """Parse EDIT-NOTES.md into concise rules and structured profile overrides."""
         if not edit_notes_path.exists():
-            return []
+            return {"rules": [], "overrides": {}}
+
         rules: list[str] = []
+        overrides: dict[str, Any] = {}
+        seen_norm: set[str] = set()
+
         for raw in edit_notes_path.read_text(encoding="utf-8", errors="ignore").splitlines():
             line = raw.strip()
             if not line or line.startswith("#") or line.startswith("|") or line.startswith("---"):
                 continue
-            cleaned = line.lstrip("-* ").strip()
-            if 15 <= len(cleaned) <= 160:
-                rules.append(cleaned)
+            cleaned = re.sub(r"^(?:[-*]|\d+[.)])\s+", "", line).strip()
+            cleaned = re.sub(r"\s+", " ", cleaned)
+
+            # Extract structured key-value hints
+            m_font = re.search(r"\b(?:primary\s+)?font\s*[:=]\s*([A-Za-z0-9 _-]+)", cleaned, re.I)
+            if m_font:
+                overrides["primary_font"] = m_font.group(1).strip()
+
+            m_drx = re.search(r"([A-Za-z0-9._-]+\.drx)\b", cleaned, re.I)
+            if m_drx:
+                overrides["default_drx"] = m_drx.group(1).strip()
+
+            m_cut = re.search(r"\b(?:avg[_\s]?cut|cut\s+length)\s*[:=]\s*([0-9]+(?:\.[0-9]+)?)\s*s?\b", cleaned, re.I)
+            if m_cut:
+                overrides["avg_cut_sec"] = float(m_cut.group(1))
+
+            m_lufs = re.search(r"\b(?:target[_\s]?lufs|loudness)\s*[:=]\s*(-?[0-9]+(?:\.[0-9]+)?)\b", cleaned, re.I)
+            if m_lufs:
+                overrides["target_lufs"] = float(m_lufs.group(1))
+
+            m_bed = re.search(r"\b(?:music[_\s]?bed|bgm)\s*[:=]\s*(-?[0-9]+(?:\.[0-9]+)?)\s*db\b", cleaned, re.I)
+            if m_bed:
+                overrides["music_bed_db"] = float(m_bed.group(1))
+
+            m_lang = re.search(r"\b(?:subtitle[_\s]?language|language)\s*[:=]\s*(Arabic|Darija|French|English)\b", cleaned, re.I)
+            if m_lang:
+                overrides["subtitle_language"] = m_lang.group(1).capitalize()
+
+            if 12 <= len(cleaned) <= 180:
+                norm = cleaned.lower()
+                if norm not in seen_norm:
+                    seen_norm.add(norm)
+                    rules.append(cleaned)
             if len(rules) >= max_rules:
                 break
-        return rules
+
+        return {"rules": rules, "overrides": overrides}
+
+    @classmethod
+    def _extract_edit_notes_rules(cls, edit_notes_path: Path, max_rules: int = 4) -> list[str]:
+        return cls.parse_edit_notes(edit_notes_path, max_rules=max_rules)["rules"]
+
+    def _load_history(self, cid: str) -> list[dict[str, Any]]:
+        hp = self.clients_dir / cid / "history.json"
+        if not hp.exists():
+            return []
+        try:
+            data = json.loads(hp.read_text(encoding="utf-8"))
+            return data if isinstance(data, list) else []
+        except Exception:
+            return []
+
+    def _save_history(self, cid: str, history: list[dict[str, Any]]) -> None:
+        hp = self.clients_dir / cid / "history.json"
+        hp.write_text(json.dumps(history[-MAX_HISTORY_SAMPLES:], indent=2, ensure_ascii=False), encoding="utf-8")
 
     def merge_into_profile(
         self,
@@ -258,28 +344,44 @@ class StyleLearner:
         metrics: dict[str, Any],
         edit_notes_path: Path | None = None,
     ) -> dict[str, Any]:
-        """Merge extracted timeline metrics + optional EDIT-NOTES.md into clients/<id>/profile.json."""
+        """Merge extracted timeline metrics into history (median + confidence) & EDIT-NOTES.md."""
         cid = _slug(client_id)
-        pf = self.clients_dir / cid / "profile.json"
+        cdir = self.clients_dir / cid
+        pf = cdir / "profile.json"
         profile = self.get_profile(cid) if pf.exists() else self.create_profile(cid)
 
-        stats = profile.setdefault("learned_stats", {})
-        n = int(stats.get("samples_analyzed", 0))
-        alpha = 1.0 if n == 0 else 0.35
-
-        def ema(old: float | None, new: float) -> float:
-            if old is None or n == 0:
-                return round(new, 2)
-            return round((1.0 - alpha) * float(old) + alpha * float(new), 2)
-
+        history = self._load_history(cid)
         pacing_m = metrics.get("pacing", {})
-        pr = profile.setdefault("pacing_rules", {})
-        if pacing_m.get("avg_cut_sec"):
-            pr["avg_cut_sec"] = ema(pr.get("avg_cut_sec"), pacing_m["avg_cut_sec"])
-            pr["cuts_per_minute"] = ema(pr.get("cuts_per_minute"), pacing_m.get("cuts_per_minute", 0.0))
-            pr["preset"] = pacing_m.get("preset", pr.get("preset", "fast_reel"))
-
         tl_layout = metrics.get("track_layout", {})
+        grade_m = metrics.get("grade_and_fusion", {})
+        audio_m = metrics.get("audio_norms", {})
+
+        sample = {
+            "timeline": metrics.get("timeline"),
+            "analyzed_at": metrics.get("analyzed_at"),
+            "avg_cut_sec": float(pacing_m.get("avg_cut_sec") or 0.0),
+            "cuts_per_minute": float(pacing_m.get("cuts_per_minute") or 0.0),
+            "avg_color_nodes": float(grade_m.get("avg_color_nodes") or 0.0),
+            "fusion_comp_clips": int(grade_m.get("fusion_comp_clips") or 0),
+            "audio_offset_db": float(audio_m.get("dialogue_vs_music_offset_db") or 18.0),
+        }
+        history.append(sample)
+        self._save_history(cid, history)
+
+        cut_vals = [h["avg_cut_sec"] for h in history if h.get("avg_cut_sec", 0) > 0]
+        cpm_vals = [h["cuts_per_minute"] for h in history if h.get("cuts_per_minute", 0) > 0]
+        node_vals = [h["avg_color_nodes"] for h in history]
+        offset_vals = [h["audio_offset_db"] for h in history]
+
+        med_cut = _median(cut_vals)
+        med_cpm = _median(cpm_vals)
+        confidence = _compute_confidence(cut_vals)
+
+        pr = profile.setdefault("pacing_rules", {})
+        if med_cut > 0:
+            pr["avg_cut_sec"] = med_cut
+            pr["cuts_per_minute"] = med_cpm
+            pr["preset"] = "fast_reel" if med_cut <= 2.4 else ("balanced" if med_cut <= 3.8 else "cinematic")
         if tl_layout.get("sfx_intensity"):
             pr["sfx_intensity"] = tl_layout["sfx_intensity"]
 
@@ -291,24 +393,89 @@ class StyleLearner:
             profile.setdefault("platform", "youtube_16_9")
             profile.setdefault("render_preset", "youtube_1920x1080_h264")
 
-        stats["samples_analyzed"] = n + 1
+        stats = profile.setdefault("learned_stats", {})
+        stats["samples_analyzed"] = len(history)
         stats["last_timeline"] = metrics.get("timeline")
         stats["last_analyzed_at"] = metrics.get("analyzed_at")
-        stats["avg_color_nodes"] = metrics.get("grade_and_fusion", {}).get("avg_color_nodes", 0.0)
-        stats["fusion_comp_clips"] = metrics.get("grade_and_fusion", {}).get("fusion_comp_clips", 0)
-        stats["audio_offset_db"] = metrics.get("audio_norms", {}).get("dialogue_vs_music_offset_db", 18.0)
+        stats["median_cut_sec"] = med_cut
+        stats["iqr_cut_sec"] = _iqr(cut_vals)
+        stats["avg_color_nodes"] = _median(node_vals)
+        stats["fusion_comp_clips"] = sample["fusion_comp_clips"]
+        stats["audio_offset_db"] = _median(offset_vals)
+        stats["confidence"] = confidence
         stats["track_layout"] = {
             "video": tl_layout.get("video_tracks", 1),
             "audio": tl_layout.get("audio_tracks", 1),
             "subtitles": tl_layout.get("subtitle_tracks", 0),
         }
 
+        notes_candidate = edit_notes_path or (cdir / "EDIT-NOTES.md")
         prefs: list[str] = list(profile.get("learned_preferences") or [])
-        if edit_notes_path:
-            for r in self._extract_edit_notes_rules(edit_notes_path):
+        if notes_candidate and notes_candidate.exists():
+            parsed = self.parse_edit_notes(notes_candidate, max_rules=10)
+            for r in parsed["rules"]:
                 if r not in prefs:
                     prefs.append(r)
-        profile["learned_preferences"] = prefs[:8]
+            ov = parsed["overrides"]
+            if "primary_font" in ov:
+                profile["primary_font"] = ov["primary_font"]
+            if "default_drx" in ov:
+                profile["default_drx"] = ov["default_drx"]
+            if "subtitle_language" in ov:
+                profile["subtitle_language"] = ov["subtitle_language"]
+            if "avg_cut_sec" in ov:
+                pr["avg_cut_sec"] = ov["avg_cut_sec"]
+            if "target_lufs" in ov or "music_bed_db" in ov:
+                audio_norms = profile.setdefault("audio_norms", {})
+                if "target_lufs" in ov:
+                    audio_norms["target_lufs"] = ov["target_lufs"]
+                if "music_bed_db" in ov:
+                    audio_norms["music_bed_db"] = ov["music_bed_db"]
+
+        profile["learned_preferences"] = prefs[:12]
 
         pf.write_text(json.dumps(profile, indent=2, ensure_ascii=False), encoding="utf-8")
         return profile
+
+    @staticmethod
+    def score_media_dl(media_path: Path, enable_dl_scoring: bool = False) -> dict[str, Any]:
+        """Optional local shot/speech scoring behind an explicit flag (never calls external APIs)."""
+        if not enable_dl_scoring:
+            return {
+                "enabled": False,
+                "route": "disabled",
+                "reason": "Pass enable_dl_scoring=True to run local speech/subject scoring.",
+            }
+        if not media_path.exists():
+            raise FileNotFoundError(f"Media file not found: {media_path}")
+
+        silences = BeatDetector.detect_silences(media_path, noise_db=-35.0, min_duration_s=0.35)
+        silence_sec = sum(float(s.get("duration", 0.0)) for s in silences)
+
+        visual_score: float | None = None
+        backend = "ffmpeg_audio_activity"
+        if media_path.suffix.lower() in {".mp4", ".mov", ".mkv", ".avi", ".mxf", ".webm"}:
+            try:
+                import cv2  # type: ignore
+
+                cap = cv2.VideoCapture(str(media_path))
+                if cap.isOpened():
+                    ok, frame = cap.read()
+                    cap.release()
+                    if ok and frame is not None:
+                        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+                        lap_var = float(cv2.Laplacian(gray, cv2.CV_64F).var())
+                        visual_score = round(min(1.0, lap_var / 500.0), 3)
+                        backend = "opencv_sharpness+ffmpeg_audio"
+            except Exception:
+                pass
+
+        return {
+            "enabled": True,
+            "route": "local_dl_scoring",
+            "backend": backend,
+            "media_path": str(media_path),
+            "silence_segments": len(silences),
+            "total_silence_sec": round(silence_sec, 2),
+            "visual_sharpness_score": visual_score,
+        }

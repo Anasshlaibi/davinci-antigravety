@@ -286,10 +286,15 @@ def get_client(client_id: str) -> dict[str, Any]:
 
 
 @app.post("/api/clients/{client_id}/learn")
-def learn_from_active_timeline(client_id: str) -> dict[str, Any]:
+def learn_from_active_timeline(client_id: str, project_id: str | None = None) -> dict[str, Any]:
     try:
         metrics = bridge.run_locked(style_learner.analyze_active_timeline)
-        updated = style_learner.merge_into_profile(client_id, metrics)
+        notes_path: Path | None = None
+        if project_id:
+            candidate = PROJECTS_DIR / _safe_slug(project_id) / "EDIT-NOTES.md"
+            if candidate.exists():
+                notes_path = candidate
+        updated = style_learner.merge_into_profile(client_id, metrics, edit_notes_path=notes_path)
         return {"success": True, "metrics": metrics, "profile": updated}
     except Exception as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
