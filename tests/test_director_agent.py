@@ -37,16 +37,21 @@ def test_director_agent_unit_and_endpoints(tmp_path: Path):
     assert state["notes"] == "Bold White Friday look"
     assert state["script_draft"] == "Hook: Marhaba bikom!"
 
+    greet = DirectorAgent.chat(tmp_path, "hi")
+    assert greet["suggested_config"] is None
+    assert "reference image" in greet["reply"].lower()
+
     res = DirectorAgent.chat(
         tmp_path,
         "Make a fast Darija promo reel for White Friday",
         available_templates=["Iris-Black-Friday-Editable.comp"],
-        available_drx=["Commercial-Final.drx"],
+        available_drx=[{"name": "Commercial-Final.drx", "path": "/tmp/Commercial-Final.drx"}],
     )
     assert res["suggested_config"]["pacing"] == "fast_reel"
     assert res["suggested_config"]["subtitle_language"] == "Darija"
     assert res["suggested_config"]["fusion_template"] == "Iris-Black-Friday-Editable.comp"
-    assert len(res["chat"]) == 2
+    assert res["suggested_config"]["drx_grade"] == "Commercial-Final.drx"
+    assert len(res["chat"]) == 4
 
     # FastAPI endpoints test
     slug = "_pytest-director-tab"

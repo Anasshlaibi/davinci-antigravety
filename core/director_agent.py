@@ -148,8 +148,27 @@ class DirectorAgent:
         profile = client_profile or {}
         cfg = current_config or {}
         templates = available_templates or []
-        drx_list = available_drx or []
+        drx_list = [d["name"] if isinstance(d, dict) else str(d) for d in (available_drx or [])]
         msg_l = msg.lower()
+
+        # Conversational greeting handling (don't turn "hi" into a hook title!)
+        if re.fullmatch(r"(hi|hello|hey|yo|salam|salut|bonjour|marhaba|slm)[!.\s]*", msg_l):
+            client_label = profile.get("client_name") or "your active workspace"
+            ref_info = f"{len(state['refs'])} reference image(s) loaded" if state["refs"] else "no reference images uploaded yet"
+            reply = (
+                f"Hey! I'm your local Creative Director for {client_label} ({ref_info}).\n"
+                f"Upload a reference image or paste your rough script on the left, then tell me:\n"
+                f"• What's the offer or topic? (e.g. 'White Friday promo in Darija, fast reel')\n"
+                f"• Or paste a quote in \"...\" for the hook title."
+            )
+            now = datetime.now().isoformat(timespec="seconds")
+            chat = list(state["chat"])
+            chat.append({"role": "user", "text": msg, "timestamp": now})
+            chat.append({"role": "assistant", "text": reply, "timestamp": now})
+            chat = chat[-60:]
+            insp_dir = cls._insp_dir(project_dir)
+            (insp_dir / "chat.json").write_text(json.dumps(chat, indent=2, ensure_ascii=False), encoding="utf-8")
+            return {"reply": reply, "suggested_config": None, "chat": chat, "refs": state["refs"]}
 
         # Infer pacing, language, color, font, template, and hook from message + profile + inspiration
         pacing = cfg.get("pacing") or profile.get("pacing_rules", {}).get("preset") or "fast_reel"

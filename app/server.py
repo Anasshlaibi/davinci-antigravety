@@ -458,7 +458,7 @@ def director_agent_chat(name: str, req: DirectorChatReq) -> dict[str, Any]:
         except FileNotFoundError:
             profile = None
     tpl_names = [t["name"] for t in fusion_engine.list_templates()]
-    drx_names = grade_engine.list_drx_grades()
+    drx_names = [d["name"] if isinstance(d, dict) else str(d) for d in grade_engine.list_drx_grades()]
     try:
         return DirectorAgent.chat(
             proj_dir,

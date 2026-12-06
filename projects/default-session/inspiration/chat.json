@@ -1,0 +1,48 @@
+[
+  {
+    "role": "user",
+    "text": "hi",
+    "timestamp": "2026-12-06T15:34:52"
+  },
+  {
+    "role": "assistant",
+    "text": "Director Plan (Active Workspace):\n• Pacing: fast_reel | Subtitles: Darija (Kufam)\n• Title/Hook: HI\n• Template: Career-Managers-Morning.comp | Grade: {'name': 'Commercial-Final.drx', 'path': 'C:\\\\Users\\\\HELIOS NEO 16\\\\Documents\\\\ChatGPT\\\\da\\\\templates\\\\drx\\\\Commercial-Final.drx'}\n\nDraft Script:\n[0.0s - 1.5s HOOK] HI — default-session\n[1.5s - 6.0s BODY] Fast B-roll cuts (fast_reel) matching reference mood.\n[6.0s - 9.0s CTA] Clear offer + brand outro (Career-Managers-Morning.comp).",
+    "suggested_config": {
+      "pacing": "fast_reel",
+      "subtitle_language": "Darija",
+      "color_hex": "#ff8a16",
+      "font": "Kufam",
+      "title_text": "HI",
+      "fusion_template": "Career-Managers-Morning.comp",
+      "drx_grade": {
+        "name": "Commercial-Final.drx",
+        "path": "C:\\Users\\HELIOS NEO 16\\Documents\\ChatGPT\\da\\templates\\drx\\Commercial-Final.drx"
+      },
+      "script_text": "[0.0s - 1.5s HOOK] HI — default-session\n[1.5s - 6.0s BODY] Fast B-roll cuts (fast_reel) matching reference mood.\n[6.0s - 9.0s CTA] Clear offer + brand outro (Career-Managers-Morning.comp)."
+    },
+    "timestamp": "2026-12-06T15:34:52"
+  },
+  {
+    "role": "user",
+    "text": "hello",
+    "timestamp": "2026-12-06T15:35:02"
+  },
+  {
+    "role": "assistant",
+    "text": "Director Plan (Active Workspace):\n• Pacing: fast_reel | Subtitles: Darija (Kufam)\n• Title/Hook: HI\n• Template: Career-Managers-Morning.comp | Grade: {'name': 'Commercial-Final.drx', 'path': 'C:\\\\Users\\\\HELIOS NEO 16\\\\Documents\\\\ChatGPT\\\\da\\\\templates\\\\drx\\\\Commercial-Final.drx'}\n\nDraft Script:\n[0.0s - 1.5s HOOK] HI — default-session\n[1.5s - 6.0s BODY] Fast B-roll cuts (fast_reel) matching reference mood.\n[6.0s - 9.0s CTA] Clear offer + brand outro (Career-Managers-Morning.comp).",
+    "suggested_config": {
+      "pacing": "fast_reel",
+      "subtitle_language": "Darija",
+      "color_hex": "#ff8a16",
+      "font": "Kufam",
+      "title_text": "HI",
+      "fusion_template": "Career-Managers-Morning.comp",
+      "drx_grade": {
+        "name": "Commercial-Final.drx",
+        "path": "C:\\Users\\HELIOS NEO 16\\Documents\\ChatGPT\\da\\templates\\drx\\Commercial-Final.drx"
+      },
+      "script_text": "[0.0s - 1.5s HOOK] HI — default-session\n[1.5s - 6.0s BODY] Fast B-roll cuts (fast_reel) matching reference mood.\n[6.0s - 9.0s CTA] Clear offer + brand outro (Career-Managers-Morning.comp)."
+    },
+    "timestamp": "2026-12-06T15:35:02"
+  }
+]

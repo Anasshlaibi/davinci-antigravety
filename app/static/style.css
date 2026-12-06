@@ -208,10 +208,10 @@ pre#output-log {
 /* Director Chat & Inspiration Tab */
 .director-grid {
   display: grid;
-  grid-template-columns: 1fr 1.2fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
   gap: 16px;
 }
-.director-col { display: flex; flex-direction: column; gap: 10px; }
+.director-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .insp-gallery {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
