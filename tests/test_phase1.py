@@ -111,6 +111,13 @@ class FakeTimeline:
         self.markers = {k: v for k, v in self.markers.items() if v.get("color") != color}
         return True
 
+    def DeleteMarkerByCustomData(self, custom_data: str) -> bool:
+        for fid, info in list(self.markers.items()):
+            if info.get("customData") == custom_data:
+                del self.markers[fid]
+                return True
+        return False
+
     def GetCurrentTimecode(self) -> str:
         return "01:00:00:00"
 

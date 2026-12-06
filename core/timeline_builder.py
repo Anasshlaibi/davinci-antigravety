@@ -110,7 +110,12 @@ class TimelineBuilder:
                 to_delete.extend(tl.GetItemListInTrack(kind, tr) or [])
         if to_delete:
             tl.DeleteClips(to_delete, False)
-        tl.DeleteMarkersByColor("Cyan")
+        markers = tl.GetMarkers() or {}
+        for info in list(markers.values()):
+            if isinstance(info, dict):
+                cd = str(info.get("customData") or "")
+                if cd.startswith("plan_hash:"):
+                    tl.DeleteMarkerByCustomData(cd)
         return len(to_delete)
 
     def build_from_plan(self, plan: dict[str, Any], backup_first: bool = True) -> dict[str, Any]:
@@ -158,8 +163,8 @@ class TimelineBuilder:
                 }
 
             backup_info = None
-            if backup_first and (tl or active_tl):
-                proj.SetCurrentTimeline(tl or active_tl)
+            if backup_first and tl is not None:
+                proj.SetCurrentTimeline(tl)
                 backup_info = self.bridge.backup_active_timeline()
 
             if not tl:
@@ -262,8 +267,8 @@ class TimelineBuilder:
                     "end": item.GetEnd(),
                 })
 
-            st_frame = int(tl.GetStartFrame() or 0)
-            tl.AddMarker(st_frame, "Cyan", "AI Plan", f"hash={plan_hash}", 1, f"plan_hash:{plan_hash}")
+            # Timeline.AddMarker uses timeline-relative frame offset (0 = timeline start, per Resolve README)
+            tl.AddMarker(0, "Cyan", "AI Plan", f"hash={plan_hash}", 1, f"plan_hash:{plan_hash}")
             pm.SaveProject()
             self.bridge.invalidate_cache()
 
