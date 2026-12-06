@@ -368,3 +368,35 @@ def test_item6_subtitles_logical_unicode_alignment_transcript_env_and_resolve_la
         )
     assert res2["mode"] == "edited_transcript"
     assert "TEAM!" in srt_out.read_text(encoding="utf-8")
+
+
+def test_item7_two_pass_loudnorm_mix_import_and_sfx_pipeline(tmp_path: Path):
+    from core.audio_engine import AudioEngine
+    from tests.test_phase2 import _enable_import_and_tracks, _make_tone_wav
+
+    dlg = _make_tone_wav(tmp_path / "dlg.wav", freq=440, duration=1.2, amp=0.1)
+    bgm = _make_tone_wav(tmp_path / "bgm.wav", freq=110, duration=1.2, amp=0.35)
+    sfx = _make_tone_wav(tmp_path / "sfx.wav", freq=880, duration=0.2, amp=0.3)
+
+    # 1. Two-pass loudnorm
+    norm_out = tmp_path / "norm.wav"
+    nres = AudioEngine.normalize_lufs(dlg, norm_out, target_lufs=-14.0)
+    assert nres["two_pass"] is True
+    measured = AudioEngine.measure_lufs(norm_out)
+    assert abs(measured["input_i"] - (-14.0)) < 1.5
+
+    # 2. Two-pass ducked_mix + Resolve import onto A2 + SFX on A3
+    mix_out = tmp_path / "ducked_mix.wav"
+    dres = AudioEngine.duck_music_under_dialogue(dlg, bgm, mix_out, target_lufs=-14.0, music_bed_db=-16.0)
+    assert dres["two_pass"] is True
+    assert mix_out.exists()
+
+    bridge, proj = make_fake_bridge([])
+    _enable_import_and_tracks(proj)
+    imp = AudioEngine.import_audio_to_resolve(bridge, mix_out, track_index=2)
+    assert imp["success"] is True
+    assert imp["track"] == "A2"
+
+    sfx_res = AudioEngine.place_sfx_at_cuts(bridge, sfx, cut_frames=[24, 48], track_index=3)
+    assert sfx_res["placed"] == 2
+    assert sfx_res["track"] == "A3"

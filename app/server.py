@@ -146,16 +146,41 @@ def _run_execute_pipeline(req: ExecuteReq, proj_slug: str) -> dict[str, Any]:
             use_existing_transcript=bool(cfg.get("use_existing_transcript", False)),
         )
 
-    if cfg.get("music_path") and dialogue_audio and dialogue_audio.exists():
-        music_p = Path(cfg["music_path"])
-        if music_p.exists():
+    if dialogue_audio and dialogue_audio.exists():
+        target_lufs = float(cfg.get("target_lufs", -14.0))
+        if cfg.get("music_path") and Path(cfg["music_path"]).exists():
             mix_out = proj_dir / "audio" / "ducked_mix.wav"
-            results["steps"]["audio_mix"] = audio_engine.duck_music_under_dialogue(
+            mix_res = audio_engine.duck_music_under_dialogue(
                 dialogue_audio,
-                music_p,
+                Path(cfg["music_path"]),
                 mix_out,
-                target_lufs=float(cfg.get("target_lufs", -14.0)),
+                target_lufs=target_lufs,
+                music_bed_db=float(cfg.get("music_bed_db", -16.0)),
             )
+            if req.run_assembly and bridge.resolve is not None:
+                mix_res["resolve_import"] = audio_engine.import_audio_to_resolve(
+                    bridge, mix_out, track_index=int(cfg.get("mix_track_index") or 2)
+                )
+            results["steps"]["audio_mix"] = mix_res
+        else:
+            norm_out = proj_dir / "audio" / "dialogue_norm.wav"
+            norm_res = audio_engine.normalize_lufs(dialogue_audio, norm_out, target_lufs=target_lufs)
+            norm_res["measured_after"] = audio_engine.measure_lufs(norm_out, target_lufs=target_lufs)
+            if req.run_assembly and bridge.resolve is not None:
+                norm_res["resolve_import"] = audio_engine.import_audio_to_resolve(
+                    bridge, norm_out, track_index=int(cfg.get("mix_track_index") or 2)
+                )
+            results["steps"]["audio_mix"] = norm_res
+
+    if req.run_assembly and cfg.get("sfx_path") and Path(cfg["sfx_path"]).exists():
+        placed_shots = results["steps"].get("assembly", {}).get("shots") or []
+        cut_frames = [int(s["start"]) for s in placed_shots[1:] if "start" in s]
+        results["steps"]["sfx"] = audio_engine.place_sfx_at_cuts(
+            bridge,
+            Path(cfg["sfx_path"]),
+            cut_frames,
+            track_index=int(cfg.get("sfx_track_index") or 3),
+        )
 
     if req.run_fusion and cfg.get("fusion_template"):
         comp_out = proj_dir / f"custom_{cfg['fusion_template']}"
