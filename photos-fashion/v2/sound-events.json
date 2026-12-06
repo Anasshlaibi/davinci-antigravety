@@ -1,0 +1,226 @@
+[
+  {
+    "category": "Cloth",
+    "name": "Curtain brush",
+    "source": "E:\\SOOND\\MLSHV \u2014 SFX PACK 2.0\\clothes whoosh.wav",
+    "at": 26,
+    "frames": 14,
+    "file": "01-Curtain-brush.wav"
+  },
+  {
+    "category": "Cloth",
+    "name": "Curtain close",
+    "source": "E:\\SOOND\\MLSHV \u2014 SFX PACK 2.0\\clothes whoosh.wav",
+    "at": 71,
+    "frames": 14,
+    "file": "02-Curtain-close.wav"
+  },
+  {
+    "category": "Camera",
+    "name": "Camera charge",
+    "source": "E:\\SOOND\\bdaya camera sond pro.mp3",
+    "at": 78,
+    "frames": 13,
+    "file": "03-Camera-charge.wav"
+  },
+  {
+    "category": "Camera",
+    "name": "Main shutter",
+    "source": "E:\\SOOND\\RYANS SFX MASTER\\RH-CAMERA4.wav",
+    "at": 90,
+    "frames": 4,
+    "file": "04-Main-shutter.wav"
+  },
+  {
+    "category": "Camera",
+    "name": "Booth mechanism",
+    "source": "E:\\SOOND\\drive-download-20260916T132503Z-1-001\\camera shutter rapid.wav",
+    "at": 102,
+    "frames": 19,
+    "file": "05-Booth-mechanism.wav"
+  },
+  {
+    "category": "Transition",
+    "name": "Walk launch",
+    "source": "E:\\SOOND\\EZCO - Odyssey SFX\\TRANSITIONS\\Stutter003.wav",
+    "at": 146,
+    "frames": 13,
+    "file": "06-Walk-launch.wav"
+  },
+  {
+    "category": "Cloth",
+    "name": "Coat movement",
+    "source": "E:\\SOOND\\MLSHV \u2014 SFX PACK 2.0\\clothes whoosh.wav",
+    "at": 150,
+    "frames": 15,
+    "file": "07-Coat-movement.wav"
+  },
+  {
+    "category": "Impact",
+    "name": "Walk weight",
+    "source": "E:\\SOOND\\EZCO - Odyssey SFX\\TRANSITIONS\\808001.wav",
+    "at": 150,
+    "frames": 20,
+    "file": "08-Walk-weight.wav"
+  },
+  {
+    "category": "Impact",
+    "name": "Hero hit",
+    "source": "E:\\SOOND\\EZCO - Odyssey SFX\\TRANSITIONS\\LowBoom.wav",
+    "at": 210,
+    "frames": 25,
+    "file": "09-Hero-hit.wav"
+  },
+  {
+    "category": "Camera",
+    "name": "Portrait snap",
+    "source": "E:\\SOOND\\RYANS SFX MASTER\\RH-CAMERA2.wav",
+    "at": 210,
+    "frames": 13,
+    "file": "10-Portrait-snap.wav"
+  },
+  {
+    "category": "Cloth",
+    "name": "Detail swish",
+    "source": "E:\\SOOND\\MLSHV \u2014 SFX PACK 2.0\\clothes whoosh.wav",
+    "at": 240,
+    "frames": 12,
+    "file": "11-Detail-swish.wav"
+  },
+  {
+    "category": "Transition",
+    "name": "Vinyl stop into paper",
+    "source": "E:\\SOOND\\MLSHV \u2014 SFX PACK 2.0\\vinyl.wav",
+    "at": 278,
+    "frames": 9,
+    "file": "12-Vinyl-stop-into-paper.wav"
+  },
+  {
+    "category": "Paper",
+    "name": "Print 1 lands",
+    "source": "E:\\SOOND\\RYANS SFX MASTER\\RH-PAPER.wav",
+    "at": 285,
+    "frames": 10,
+    "file": "13-Print-1-lands.wav"
+  },
+  {
+    "category": "Paper",
+    "name": "Print 2 lands",
+    "source": "E:\\SOOND\\RYANS SFX MASTER\\RH-PAPER2.wav",
+    "at": 289,
+    "frames": 10,
+    "file": "14-Print-2-lands.wav"
+  },
+  {
+    "category": "Paper",
+    "name": "Print 3 lands",
+    "source": "E:\\SOOND\\RYANS SFX MASTER\\RH-PAPER3.wav",
+    "at": 293,
+    "frames": 10,
+    "file": "15-Print-3-lands.wav"
+  },
+  {
+    "category": "Paper",
+    "name": "Print 4 lands",
+    "source": "E:\\SOOND\\RYANS SFX MASTER\\RH-PAPER.wav",
+    "at": 297,
+    "frames": 10,
+    "file": "16-Print-4-lands.wav"
+  },
+  {
+    "category": "Impact",
+    "name": "Print lock",
+    "source": "E:\\SOOND\\AcidBite - Elements SFX\\Impacts\\Epic Kick 1.wav",
+    "at": 302,
+    "frames": 14,
+    "file": "17-Print-lock.wav"
+  },
+  {
+    "category": "Transition",
+    "name": "Car stutter",
+    "source": "E:\\SOOND\\EZCO - Odyssey SFX\\TRANSITIONS\\Stutter005.wav",
+    "at": 340,
+    "frames": 12,
+    "file": "18-Car-stutter.wav"
+  },
+  {
+    "category": "Camera",
+    "name": "Car camera pass",
+    "source": "E:\\SOOND\\RYANS SFX MASTER\\RH-CAMERA3.wav",
+    "at": 345,
+    "frames": 6,
+    "file": "19-Car-camera-pass.wav"
+  },
+  {
+    "category": "Cloth",
+    "name": "Jacket lift",
+    "source": "E:\\SOOND\\MLSHV \u2014 SFX PACK 2.0\\clothes whoosh.wav",
+    "at": 381,
+    "frames": 13,
+    "file": "20-Jacket-lift.wav"
+  },
+  {
+    "category": "Transition",
+    "name": "Reverse into garden",
+    "source": "E:\\SOOND\\EZCO - Odyssey SFX\\TRANSITIONS\\SweepHigh.wav",
+    "at": 396,
+    "frames": 10,
+    "file": "21-Reverse-into-garden.wav"
+  },
+  {
+    "category": "Impact",
+    "name": "Garden drop",
+    "source": "E:\\SOOND\\EZCO - Odyssey SFX\\TRANSITIONS\\808002.wav",
+    "at": 405,
+    "frames": 20,
+    "file": "22-Garden-drop.wav"
+  },
+  {
+    "category": "Camera",
+    "name": "Film run",
+    "source": "E:\\SOOND\\drive-download-20260916T132503Z-1-001\\camera shutter rapid.wav",
+    "at": 405,
+    "frames": 18,
+    "file": "23-Film-run.wav"
+  },
+  {
+    "category": "Transition",
+    "name": "Tee vinyl cut",
+    "source": "E:\\SOOND\\MLSHV \u2014 SFX PACK 2.0\\vinyl.wav",
+    "at": 461,
+    "frames": 9,
+    "file": "24-Tee-vinyl-cut.wav"
+  },
+  {
+    "category": "Camera",
+    "name": "Tee shutter",
+    "source": "E:\\SOOND\\RYANS SFX MASTER\\RH-CAMERA1.wav",
+    "at": 465,
+    "frames": 15,
+    "file": "25-Tee-shutter.wav"
+  },
+  {
+    "category": "Paper",
+    "name": "Final print",
+    "source": "E:\\SOOND\\RYANS SFX MASTER\\RH-PAPER3.wav",
+    "at": 520,
+    "frames": 12,
+    "file": "26-Final-print.wav"
+  },
+  {
+    "category": "Impact",
+    "name": "Logo weight",
+    "source": "E:\\SOOND\\EZCO - Odyssey SFX\\TRANSITIONS\\LowBoom.wav",
+    "at": 525,
+    "frames": 33,
+    "file": "27-Logo-weight.wav"
+  },
+  {
+    "category": "Camera",
+    "name": "Final camera release",
+    "source": "E:\\SOOND\\RYANS SFX MASTER\\RH-CAMERA4.wav",
+    "at": 534,
+    "frames": 4,
+    "file": "28-Final-camera-release.wav"
+  }
+]

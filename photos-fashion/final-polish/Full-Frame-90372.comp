@@ -1,0 +1,297 @@
+Composition {
+	CurrentTime = 0,
+	RenderRange = { 0, 1 },
+	GlobalRange = { 0, 1 },
+	CurrentID = 29,
+	HiQ = true,
+	PlaybackUpdateMode = 0,
+	StereoMode = false,
+	Version = "DaVinci Resolve Studio 20.3.2.0009",
+	SavedOutputs = 1,
+	HeldTools = 0,
+	DisabledTools = 0,
+	LockedTools = 0,
+	AudioOffset = 0,
+	Resumable = true,
+	OutputClips = {
+	},
+	Tools = {
+		PhotoInWhiteFrame = BetterResize {
+			Inputs = {
+				Width = Input { Value = 900, },
+				Height = Input { Value = 1600, },
+				HiQOnly = Input { Value = 0, },
+				PixelAspect = Input { Value = { 1, 1 }, },
+				Input = Input {
+					SourceOp = "MediaIn1",
+					Source = "Output",
+				}
+			},
+		},
+		MediaIn1 = Loader {
+			ExtentSet = true,
+			CustomData = {
+				MediaProps = {
+					MEDIA_AUDIO_TRACKS_DESC = {
+						{
+							MEDIA_AUDIO_BIT_DEPTH = 32,
+							MEDIA_AUDIO_FRAME_RATE = 25,
+							MEDIA_AUDIO_NUM_CHANNELS = 2,
+							MEDIA_AUDIO_SAMPLE_RATE = 48000,
+							MEDIA_AUDIO_START_TIME = 0,
+							MEDIA_AUDIO_TRACK_ID = "Timeline Audio",
+							MEDIA_AUDIO_TRACK_NAME = "Timeline Audio [Town Team - Your Previous Edit - Working Copy]"
+						}
+					},
+					MEDIA_AUDIO_TRACKS_NUM = 1,
+					MEDIA_FORMAT_TYPE = "QuickTime",
+					MEDIA_HAS_AUDIO = true,
+					MEDIA_HEIGHT = 1920,
+					MEDIA_IS_SOURCE_RES = true,
+					MEDIA_MARK_IN = 0,
+					MEDIA_MARK_OUT = 1,
+					MEDIA_NAME = "Frames-4897.mp4",
+					MEDIA_NUM_FRAMES = 2,
+					MEDIA_NUM_LAYERS = 1,
+					MEDIA_PAR = 1,
+					MEDIA_PATH = "C:\\Users\\HELIOS NEO 16\\Documents\\ChatGPT\\da\\photos-fashion\\v2\\Frames-4897.mp4",
+					MEDIA_SRC_FRAME_RATE = 25,
+					MEDIA_START_FRAME = 0,
+					MEDIA_WIDTH = 1080
+				},
+			},
+			Inputs = {
+				GlobalOut = Input { Value = 1, },
+				AudioTrack = Input { Value = FuID { "Timeline Audio" }, },
+				Layer = Input { Value = "0", },
+				ClipTimeEnd = Input { Value = 1, },
+				["Gamut.SLogVersion"] = Input { Value = FuID { "SLog2" }, },
+				DeepOutputMode = Input {
+					Value = 0,
+					Disabled = true,
+				},
+			},
+			Version = 1,
+			Clips = {
+				Clip {
+					ID = "Clip1",
+					Multiframe = true,
+					Filename = "C:\\Users\\HELIOS NEO 16\\Documents\\ChatGPT\\da\\photos-fashion\\v2\\Frames-4897.mp4",
+					Length = 2,
+					LengthSetManually = true,
+					GlobalEnd = 1,
+					TrimOut = 1,
+				}
+			}
+		},
+		MediaOut1 = Saver {
+			Inputs = {
+				Index = Input { Value = "0", },
+				Input = Input {
+					SourceOp = "MediaIn1",
+					Source = "Output",
+				}
+			},
+		},
+		WhitePhotoBorder = Background {
+			Inputs = {
+				EffectMask = Input {
+					SourceOp = "PrintBounds",
+					Source = "Mask",
+				},
+				GlobalOut = Input { Value = 1, },
+				Width = Input { Value = 1080, },
+				Height = Input { Value = 1920, },
+				["Gamut.SLogVersion"] = Input { Value = FuID { "SLog2" }, },
+				TopLeftRed = Input { Value = 1, },
+				TopLeftGreen = Input { Value = 1, },
+				TopLeftBlue = Input { Value = 1, }
+			},
+		},
+		PhotoWindow = RectangleMask {
+			Inputs = {
+				Filter = Input { Value = FuID { "Fast Gaussian" }, },
+				MaskWidth = Input { Value = 1080, },
+				MaskHeight = Input { Value = 1920, },
+				PixelAspect = Input { Value = { 1, 1 }, },
+				UseFrameFormatSettings = Input { Value = 1, },
+				ClippingMode = Input { Value = FuID { "None" }, },
+				Width = Input { Value = 0.833333333333333, },
+				Height = Input { Value = 0.833333333333333, }
+			},
+		},
+		PaperBackground = Background {
+			Inputs = {
+				GlobalOut = Input { Value = 1, },
+				Width = Input { Value = 1080, },
+				Height = Input { Value = 1920, },
+				["Gamut.SLogVersion"] = Input { Value = FuID { "SLog2" }, },
+				TopLeftRed = Input { Value = 0.96078431372549, },
+				TopLeftGreen = Input { Value = 0.952941176470588, },
+				TopLeftBlue = Input { Value = 0.937254901960784, }
+			},
+		},
+		FooterOnPaper = Merge {
+			Inputs = {
+				Background = Input {
+					SourceOp = "PhotoOnPrint",
+					Source = "Output",
+				},
+				Foreground = Input {
+					SourceOp = "PrintFooter",
+					Source = "Output",
+				},
+				PerformDepthMerge = Input { Value = 0, }
+			},
+		},
+		PrintShadow = Background {
+			Inputs = {
+				EffectMask = Input {
+					SourceOp = "ShadowBounds",
+					Source = "Mask",
+				},
+				GlobalOut = Input { Value = 1, },
+				Width = Input { Value = 1080, },
+				Height = Input { Value = 1920, },
+				["Gamut.SLogVersion"] = Input { Value = FuID { "SLog2" }, },
+				TopLeftAlpha = Input { Value = 0.1, }
+			},
+		},
+		PrintFooter = TextPlus {
+			Inputs = {
+				GlobalOut = Input { Value = 1, },
+				Width = Input { Value = 1080, },
+				Height = Input { Value = 1920, },
+				["Gamut.SLogVersion"] = Input { Value = FuID { "SLog2" }, },
+				Wrap = Input { Value = 1, },
+				Center = Input { Value = { 0.5, 0.035 }, },
+				LayoutRotation = Input { Value = 1, },
+				TransformRotation = Input { Value = 1, },
+				Red1 = Input { Value = 0.08, },
+				Green1 = Input { Value = 0.08, },
+				Blue1 = Input { Value = 0.08, },
+				Softness1 = Input { Value = 1, },
+				StyledText = Input { Value = "TOWN TEAM   /   AFTER HOURS", },
+				Font = Input { Value = "Arial", },
+				Style = Input { Value = "Regular", },
+				Size = Input { Value = 0.018, },
+				VerticalJustificationNew = Input { Value = 3, },
+				HorizontalJustificationNew = Input { Value = 3, }
+			},
+		},
+		PhotoOnPrint = Merge {
+			Inputs = {
+				EffectMask = Input {
+					SourceOp = "PhotoWindow",
+					Source = "Mask",
+				},
+				Background = Input {
+					SourceOp = "BorderOnPaper",
+					Source = "Output",
+				},
+				Foreground = Input {
+					SourceOp = "PhotoInWhiteFrame",
+					Source = "Output",
+				},
+				PerformDepthMerge = Input { Value = 0, }
+			},
+		},
+		BorderOnPaper = Merge {
+			Inputs = {
+				Background = Input {
+					SourceOp = "ShadowOnPaper",
+					Source = "Output",
+				},
+				Foreground = Input {
+					SourceOp = "WhitePhotoBorder",
+					Source = "Output",
+				},
+				PerformDepthMerge = Input { Value = 0, }
+			},
+		},
+		PrintBounds = RectangleMask {
+			Inputs = {
+				Filter = Input { Value = FuID { "Fast Gaussian" }, },
+				MaskWidth = Input { Value = 1080, },
+				MaskHeight = Input { Value = 1920, },
+				PixelAspect = Input { Value = { 1, 1 }, },
+				UseFrameFormatSettings = Input { Value = 1, },
+				ClippingMode = Input { Value = FuID { "None" }, },
+				Width = Input { Value = 0.874074074074074, },
+				Height = Input { Value = 0.85625, }
+			},
+		},
+		ShadowOnPaper = Merge {
+			Inputs = {
+				Background = Input {
+					SourceOp = "PaperBackground",
+					Source = "Output",
+				},
+				Foreground = Input {
+					SourceOp = "PrintShadow",
+					Source = "Output",
+				},
+				PerformDepthMerge = Input { Value = 0, }
+			},
+		},
+		ShadowBounds = RectangleMask {
+			Inputs = {
+				Filter = Input { Value = FuID { "Fast Gaussian" }, },
+				SoftEdge = Input { Value = 0.003, },
+				MaskWidth = Input { Value = 1080, },
+				MaskHeight = Input { Value = 1920, },
+				PixelAspect = Input { Value = { 1, 1 }, },
+				UseFrameFormatSettings = Input { Value = 1, },
+				ClippingMode = Input { Value = FuID { "None" }, },
+				Center = Input { Value = { 0.506, 0.494 }, },
+				Width = Input { Value = 0.877777777777778, },
+				Height = Input { Value = 0.858333333333333, }
+			},
+		}
+	},
+	Frames = {
+	},
+	Prefs = {
+		Comp = {
+			Interactive = {
+				Proxy = {
+					Scale = 1,
+				},
+			},
+			Views = {
+				Defaults = {
+					Viewer = {
+						Layer = "",
+					},
+					Guides = {
+						SafeTitle = true,
+						SafeImage = true,
+						Center = true,
+					},
+				},
+				FullScreen = {
+					PickW = 1,
+					PickH = 1
+				}
+			},
+			Paths = {
+				Map = {
+					["ResolveCaches:"] = "D:\\editing\\finished\\CacheClip\\f7548ec2-c1d6-4df1-be81-9e1a0f87ffb9\\ccbe3e2c-5e83-4f33-bffb-fc7704d8f035\\6ebe216c-524f-49d7-a9fe-39d0c5fcbd8f\\Fusion",
+				},
+			},
+			FrameFormat = {
+				Width = 1080,
+				Height = 1920,
+				Rate = 25,
+				GuideRatio = 1.77777777777778,
+				DepthFull = 3,
+				DepthPreview = 3,
+				DepthInteractive = 3,
+			},
+			LastFile = "C:\\Users\\HELIOS NEO 16\\Downloads\\ets  animtion  best off.psd",
+			Unsorted = {
+				GlobalEnd = 1
+			},
+		}
+	},
+}

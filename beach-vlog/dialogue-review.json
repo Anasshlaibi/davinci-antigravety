@@ -1,0 +1,247 @@
+[
+  {
+    "clip": "0233",
+    "offset": 0,
+    "text": " فهذه وتقف لناءك وcommun roof Rainbow بتصمعians ا dostęp , هذا ؟ ما الشاشة i م può اليوم هذا هو 일이 جيد م pluck",
+    "segments": [
+      {
+        "start": 0.0,
+        "end": 4.14,
+        "text": " فهذه وتقف لناءك وcommun roof",
+        "no_speech_prob": 0.49382638931274414
+      },
+      {
+        "start": 12.82,
+        "end": 13.34,
+        "text": " Rainbow",
+        "no_speech_prob": 0.49382638931274414
+      },
+      {
+        "start": 22.580000000000002,
+        "end": 25.12,
+        "text": " بتصمعians",
+        "no_speech_prob": 0.49382638931274414
+      },
+      {
+        "start": 25.12,
+        "end": 27.12,
+        "text": " ا dostęp , هذا ؟",
+        "no_speech_prob": 0.36977002024650574
+      },
+      {
+        "start": 29.14,
+        "end": 32.160000000000004,
+        "text": " ما الشاشة i م può اليوم",
+        "no_speech_prob": 0.36977002024650574
+      },
+      {
+        "start": 38.64,
+        "end": 39.88,
+        "text": " هذا هو 일이 جيد",
+        "no_speech_prob": 0.36977002024650574
+      },
+      {
+        "start": 40.44,
+        "end": 50.2,
+        "text": " م pluck",
+        "no_speech_prob": 0.36977002024650574
+      }
+    ]
+  },
+  {
+    "clip": "0234",
+    "offset": 0,
+    "text": "ماحر ت Recht timely إنه خلفي اتقام لـ camper ليس رأيانκι ألいう صعب فر謝ك حتى we areتباتي بأ Una",
+    "segments": [
+      {
+        "start": 0.0,
+        "end": 2.0,
+        "text": "ماحر ت Recht timely",
+        "no_speech_prob": 0.16072869300842285
+      },
+      {
+        "start": 3.5,
+        "end": 12.74,
+        "text": " إنه خلفي",
+        "no_speech_prob": 0.16072869300842285
+      },
+      {
+        "start": 13.92,
+        "end": 15.3,
+        "text": " اتقام لـ camper",
+        "no_speech_prob": 0.16072869300842285
+      },
+      {
+        "start": 15.540000000000001,
+        "end": 17.88,
+        "text": " ليس رأيانκι",
+        "no_speech_prob": 0.16072869300842285
+      },
+      {
+        "start": 20.96,
+        "end": 23.5,
+        "text": " ألいう صعب",
+        "no_speech_prob": 0.16072869300842285
+      },
+      {
+        "start": 26.76,
+        "end": 29.12,
+        "text": " فر謝ك",
+        "no_speech_prob": 0.16072869300842285
+      },
+      {
+        "start": 29.12,
+        "end": 32.42,
+        "text": " حتى we areتباتي بأ Una",
+        "no_speech_prob": 0.11049111932516098
+      }
+    ]
+  },
+  {
+    "clip": "0243",
+    "offset": 42,
+    "text": " لليح الشيء ردوا صح---- لقد خنت ملطقة",
+    "segments": [
+      {
+        "start": 42.68,
+        "end": 44.36,
+        "text": " لليح الشيء ردوا",
+        "no_speech_prob": 0.013160185888409615
+      },
+      {
+        "start": 46.16,
+        "end": 46.52,
+        "text": " صح",
+        "no_speech_prob": 0.013160185888409615
+      },
+      {
+        "start": 48.24,
+        "end": 52.04,
+        "text": "----",
+        "no_speech_prob": 0.013160185888409615
+      },
+      {
+        "start": 68.03999999999999,
+        "end": 70.46000000000001,
+        "text": " لقد خنت ملطقة",
+        "no_speech_prob": 0.013160185888409615
+      }
+    ]
+  },
+  {
+    "clip": "0256",
+    "offset": 170,
+    "text": " ألiusة عليك الت notification أخل 144 الفرحة هذا ! أabord أقول coral Janeiro له أقبة sacrifice",
+    "segments": [
+      {
+        "start": 170.0,
+        "end": 173.16,
+        "text": " ألiusة",
+        "no_speech_prob": 0.05349024757742882
+      },
+      {
+        "start": 174.66,
+        "end": 177.86,
+        "text": " عليك",
+        "no_speech_prob": 0.05349024757742882
+      },
+      {
+        "start": 178.26,
+        "end": 180.82,
+        "text": " الت notification",
+        "no_speech_prob": 0.05349024757742882
+      },
+      {
+        "start": 183.42,
+        "end": 186.22,
+        "text": " أخل 144",
+        "no_speech_prob": 0.05349024757742882
+      },
+      {
+        "start": 186.24,
+        "end": 188.48,
+        "text": " الفرحة هذا !",
+        "no_speech_prob": 0.05349024757742882
+      },
+      {
+        "start": 191.74,
+        "end": 194.28,
+        "text": " أabord أقول coral Janeiro",
+        "no_speech_prob": 0.05349024757742882
+      },
+      {
+        "start": 196.68,
+        "end": 198.14,
+        "text": " له أقبة",
+        "no_speech_prob": 0.05349024757742882
+      },
+      {
+        "start": 198.14,
+        "end": 200.94,
+        "text": " sacrifice",
+        "no_speech_prob": 0.4418337047100067
+      }
+    ]
+  },
+  {
+    "clip": "0264",
+    "offset": 49,
+    "text": " حسنا..،، الشكدي very cute وdanم ؟ لأي قمنا بظهر أغ new time ما يغلبك... أنا المجال Отرا scree في كل مرح Maar تجأ to all the data ستيب تجد loaded إيجب تجمي",
+    "segments": [
+      {
+        "start": 49.0,
+        "end": 55.58,
+        "text": " حسنا..،، الشكدي very cute",
+        "no_speech_prob": 0.14362667500972748
+      },
+      {
+        "start": 55.58,
+        "end": 57.92,
+        "text": " وdanم ؟",
+        "no_speech_prob": 0.14362667500972748
+      },
+      {
+        "start": 57.92,
+        "end": 58.54,
+        "text": " لأي قمنا بظهر",
+        "no_speech_prob": 0.14362667500972748
+      },
+      {
+        "start": 65.03999999999999,
+        "end": 66.52,
+        "text": " أغ new time",
+        "no_speech_prob": 0.14362667500972748
+      },
+      {
+        "start": 69.66,
+        "end": 70.48,
+        "text": " ما يغلبك...",
+        "no_speech_prob": 0.14362667500972748
+      },
+      {
+        "start": 70.86,
+        "end": 71.86,
+        "text": " أنا المجال Отرا scree",
+        "no_speech_prob": 0.14362667500972748
+      },
+      {
+        "start": 71.86,
+        "end": 74.03999999999999,
+        "text": " في كل مرح Maar تجأ to all the data",
+        "no_speech_prob": 0.23997189104557037
+      },
+      {
+        "start": 77.44,
+        "end": 78.96000000000001,
+        "text": " ستيب تجد loaded",
+        "no_speech_prob": 0.23997189104557037
+      },
+      {
+        "start": 80.02,
+        "end": 80.96000000000001,
+        "text": " إيجب تجمي",
+        "no_speech_prob": 0.23997189104557037
+      }
+    ]
+  }
+]

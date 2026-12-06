@@ -1,0 +1,13 @@
+exec(open('render_smile_finish.py').read().split('assert not p.IsRenderingInProgress()')[0])
+item=t.GetItemListInTrack('video',t.GetTrackCount('video'))[0];c=item.GetFusionCompByIndex(1)
+for i in range(4):
+ n=c.AddTool('Loader',i*4,6);n.SetAttrs({'TOOLS_Name':'LockedStill'+str(i)})
+ n.SetInput('Clip',str(OUT/['portrait-reach.jpg','portrait-wide.jpg','portrait-bag.jpg','portrait-hero.jpg'][i]))
+ n.SetInput('ClipTimeStart',0);n.SetInput('ClipTimeEnd',0);n.SetInput('Loop',1)
+ n.SetInput('GlobalIn',0);n.SetInput('GlobalOut',99)
+ assert c.FindTool('ImageInBorder'+str(i)).ConnectInput('Foreground',n)
+tag=c.FindTool('EditorialTag');tag.SetInput('Center',{1:.5,2:.045})
+assert item.ExportFusionComp(str(OUT/'SMILE-Photo-Impact-fixed.comp'),1)
+assert item.ImportFusionComp(str(OUT/'SMILE-Photo-Impact-fixed.comp'))
+assert item.LoadFusionCompByName(item.GetFusionCompNameList()[-1])
+pm.SaveProject()

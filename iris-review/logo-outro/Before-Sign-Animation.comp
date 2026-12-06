@@ -1,0 +1,209 @@
+Composition {
+	CurrentTime = 0,
+	RenderRange = { 0, 96 },
+	GlobalRange = { 0, 158 },
+	CurrentID = 15,
+	HiQ = true,
+	PlaybackUpdateMode = 0,
+	StereoMode = false,
+	Version = "DaVinci Resolve Studio 20.3.2.0009",
+	SavedOutputs = 1,
+	HeldTools = 0,
+	DisabledTools = 0,
+	LockedTools = 0,
+	AudioOffset = 0,
+	Resumable = true,
+	OutputClips = {
+	},
+	Tools = {
+		OFFICIAL_IRIS_LOGO = Loader {
+			CustomData = {
+				MediaProps = {
+					MEDIA_FORMAT_TYPE = "PNG",
+					MEDIA_HEIGHT = 630,
+					MEDIA_IS_SOURCE_RES = true,
+					MEDIA_LAYER_DESC = {
+					},
+					MEDIA_MARK_IN = 0,
+					MEDIA_MARK_OUT = 0,
+					MEDIA_NAME = "Iris-Official-Logo.png",
+					MEDIA_NUM_FRAMES = 1,
+					MEDIA_NUM_LAYERS = 0,
+					MEDIA_PAR = 1,
+					MEDIA_PATH = "C:\\Users\\HELIOS NEO 16\\Documents\\ChatGPT\\da\\iris-review\\logo-outro\\Iris-Official-Logo.png",
+					MEDIA_SRC_FRAME_RATE = 50,
+					MEDIA_START_FRAME = 0,
+					MEDIA_WIDTH = 1200
+				},
+				MEDIA_ID = "c18fc98f-2b9f-4b68-aa7a-52f21008cf9e",
+			},
+			Inputs = {
+				["Clip1.PNGFormat.PostMultiply"] = Input {
+					Value = Number {
+						Value = 1
+					},
+				},
+				GlobalOut = Input { Value = 158, },
+				MediaSource = Input { Value = FuID { "MediaPool" }, },
+				MediaID = Input { Value = "c18fc98f-2b9f-4b68-aa7a-52f21008cf9e", },
+				AudioTrack = Input { Value = FuID { }, },
+				Layer = Input { Value = "", },
+				ClipTimeEnd = Input { Value = 0, },
+				Loop = Input { Value = 1, },
+				["Gamut.SLogVersion"] = Input { Value = FuID { "SLog2" }, },
+				DeepOutputMode = Input {
+					Value = 0,
+					Disabled = true,
+				},
+			},
+			Version = 1,
+			Clips = {
+				Clip {
+					ID = "Clip1",
+					Multiframe = true,
+					Filename = "C:\\Users\\HELIOS NEO 16\\Documents\\ChatGPT\\da\\iris-review\\logo-outro\\Iris-Official-Logo.png",
+					Length = 1,
+					LengthSetManually = true,
+					GlobalEnd = 158,
+					TrimOut = 0,
+					Loop = 0
+				}
+			}
+		},
+		MediaOut1 = Saver {
+			Inputs = {
+				Index = Input { Value = "0", },
+				Input = Input {
+					SourceOp = "EDIT_LOGO_POSITION_AND_POP",
+					Source = "Output",
+				}
+			},
+		},
+		EDIT_LOGO_POSITION_AND_POP = Merge {
+			Inputs = {
+				Blend = Input { Expression = "min(max(time/6,0),1)", },
+				Background = Input {
+					SourceOp = "Transparent_Over_Picture",
+					Source = "Output",
+				},
+				Foreground = Input {
+					SourceOp = "OFFICIAL_IRIS_LOGO",
+					Source = "Output",
+				},
+				Center = Input { Value = { 0.5, 0.23 }, },
+				Size = Input {
+					Value = 0.649998778439821,
+					Expression = ".65*(1-(1-min(max(time/14,0),1))^3)+.035*sin(min(time,25)/4)*exp(-time/14)",
+				},
+				PerformDepthMerge = Input { Value = 0, }
+			},
+		},
+		Transparent_Over_Picture = Background {
+			Inputs = {
+				GlobalOut = Input { Value = 158, },
+				Width = Input { Value = 1080, },
+				Height = Input { Value = 1920, },
+				["Gamut.SLogVersion"] = Input { Value = FuID { "SLog2" }, },
+				TopLeftAlpha = Input { Value = 0, }
+			},
+		},
+		MediaIn1 = Loader {
+			ExtentSet = true,
+			CustomData = {
+				MediaProps = {
+					MEDIA_AUDIO_TRACKS_DESC = {
+						{
+							MEDIA_AUDIO_BIT_DEPTH = 32,
+							MEDIA_AUDIO_FRAME_RATE = 50,
+							MEDIA_AUDIO_NUM_CHANNELS = 2,
+							MEDIA_AUDIO_SAMPLE_RATE = 48000,
+							MEDIA_AUDIO_START_TIME = 0,
+							MEDIA_AUDIO_TRACK_ID = "Timeline Audio",
+							MEDIA_AUDIO_TRACK_NAME = "Timeline Audio [Iris - Modular Animations - Refined]"
+						}
+					},
+					MEDIA_AUDIO_TRACKS_NUM = 1,
+					MEDIA_FORMAT_TYPE = "QuickTime",
+					MEDIA_HAS_AUDIO = true,
+					MEDIA_HEIGHT = 1920,
+					MEDIA_IS_SOURCE_RES = true,
+					MEDIA_MARK_IN = 0,
+					MEDIA_MARK_OUT = 96,
+					MEDIA_NAME = "IRIS — Logo Pop Outro",
+					MEDIA_NUM_FRAMES = 159,
+					MEDIA_NUM_LAYERS = 1,
+					MEDIA_PAR = 1,
+					MEDIA_PATH = "C:\\Users\\HELIOS NEO 16\\Documents\\ChatGPT\\da\\iris-review\\modular\\09 Final Website.mov",
+					MEDIA_SRC_FRAME_RATE = 50,
+					MEDIA_START_FRAME = 0,
+					MEDIA_WIDTH = 1080,
+				},
+			},
+			Inputs = {
+				GlobalOut = Input { Value = 158, },
+				AudioTrack = Input { Value = FuID { "Timeline Audio" }, },
+				Layer = Input { Value = "0", },
+				ClipTimeEnd = Input { Value = 158, },
+				["Gamut.SLogVersion"] = Input { Value = FuID { "SLog2" }, },
+				DeepOutputMode = Input { Value = 0, },
+			},
+			Version = 1,
+			Clips = {
+				Clip {
+					ID = "Clip1",
+					Multiframe = true,
+					Filename = "C:\\Users\\HELIOS NEO 16\\Documents\\ChatGPT\\da\\iris-review\\modular\\09 Final Website.mov",
+					Length = 159,
+					LengthSetManually = true,
+					GlobalEnd = 158,
+					TrimOut = 158,
+				}
+			}
+		}
+	},
+	Frames = {
+	},
+	Prefs = {
+		Comp = {
+			Interactive = {
+				Proxy = {
+					Scale = 1,
+				},
+			},
+			Views = {
+				Defaults = {
+					Viewer = {
+						Layer = "",
+					},
+					Guides = {
+						SafeTitle = true,
+						SafeImage = true,
+						Center = true,
+					},
+				},
+				FullScreen = {
+					PickW = 1,
+					PickH = 1
+				}
+			},
+			Paths = {
+				Map = {
+					["ResolveCaches:"] = "D:\\editing\\finished\\CacheClip\\ef00f664-3db7-49f3-8fba-4eba0eefaf76\\3925fa16-270f-4e1c-8b1b-d1579b77cc07\\baed5858-b339-4626-b4d0-59a6640ab2ed\\Fusion",
+				},
+			},
+			FrameFormat = {
+				Width = 1080,
+				Height = 1920,
+				Rate = 50,
+				GuideRatio = 1.77777777777778,
+				DepthFull = 3,
+				DepthPreview = 3,
+				DepthInteractive = 3,
+			},
+			LastFile = "C:\\Users\\HELIOS NEO 16\\Downloads\\ets  animtion  best off.psd",
+			Unsorted = {
+				GlobalEnd = 158
+			},
+		}
+	},
+}

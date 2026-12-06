@@ -1,0 +1,57 @@
+{
+  "success": true,
+  "timeline": "Timeline 1 - Creative refinement",
+  "shots": 67,
+  "new_shots": 45,
+  "duration_seconds": 163.94,
+  "shot_duration_range": [
+    0.96,
+    6.5
+  ],
+  "effects": [
+    {
+      "clip": "PAT_5016.MOV",
+      "type": "push_in",
+      "start_size": 1.0,
+      "end_size": 1.035
+    },
+    {
+      "clip": "PAT_5020.MOV",
+      "type": "push_in",
+      "start_size": 1.0,
+      "end_size": 1.035
+    },
+    {
+      "clip": "PAT_5036.MOV",
+      "type": "push_in",
+      "start_size": 1.0,
+      "end_size": 1.035
+    },
+    {
+      "clip": "PAT_5062.MOV",
+      "type": "push_in",
+      "start_size": 1.0,
+      "end_size": 1.035
+    },
+    {
+      "clip": "PAT_5086.MOV",
+      "type": "half_speed",
+      "source_offset_frames": 58
+    },
+    {
+      "clip": "PAT_5104.MOV",
+      "type": "half_speed",
+      "source_offset_frames": 59
+    },
+    {
+      "clip": "PAT_5099.MOV",
+      "type": "half_speed",
+      "source_offset_frames": 49
+    }
+  ],
+  "opening_preserved": true,
+  "song_preserved": true,
+  "previous_versions_unchanged": true,
+  "gaps": 0,
+  "slow_motion": true
+}

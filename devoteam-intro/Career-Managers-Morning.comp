@@ -1,0 +1,347 @@
+Composition {
+	CurrentTime = 0,
+	RenderRange = { 0, 249 },
+	GlobalRange = { 0, 249 },
+	CurrentID = 16,
+	HiQ = true,
+	PlaybackUpdateMode = 0,
+	StereoMode = false,
+	Version = "DaVinci Resolve Studio 20.3.2.0009",
+	SavedOutputs = 1,
+	HeldTools = 0,
+	DisabledTools = 0,
+	LockedTools = 0,
+	AudioOffset = 0,
+	Resumable = true,
+	OutputClips = {
+	},
+	Tools = {
+		OriginalDevoteamLogo = Loader {
+			Clips = {
+				Clip {
+					ID = "Clip1",
+					Filename = "C:\\Users\\HELIOS NEO 16\\Downloads\\devoteam-logo-vector-png.png",
+					FormatID = "PNGFormat",
+					StartFrame = -1,
+					LengthSetManually = true,
+					TrimIn = 0,
+					TrimOut = 0,
+					ExtendFirst = 0,
+					ExtendLast = 0,
+					Loop = 0,
+					AspectMode = 0,
+					Depth = 0,
+					TimeCode = 0,
+					GlobalStart = 0,
+					GlobalEnd = 0
+				}
+			},
+			Inputs = {
+				["Gamut.SLogVersion"] = Input { Value = FuID { "SLog2" }, },
+				["Clip1.PNGFormat.PostMultiply"] = Input { Value = 1, }
+			},
+		},
+		MediaIn1 = Loader {
+			ExtentSet = true,
+			CustomData = {
+				MediaProps = {
+					MEDIA_AUDIO_TRACKS_DESC = {
+						{
+							MEDIA_AUDIO_BIT_DEPTH = 32,
+							MEDIA_AUDIO_FRAME_RATE = 50,
+							MEDIA_AUDIO_NUM_CHANNELS = 2,
+							MEDIA_AUDIO_SAMPLE_RATE = 48000,
+							MEDIA_AUDIO_START_TIME = 0,
+							MEDIA_AUDIO_TRACK_ID = "Timeline Audio",
+							MEDIA_AUDIO_TRACK_NAME = "Timeline Audio [Devoteam - Career Managers Morning - 5s]"
+						}
+					},
+					MEDIA_AUDIO_TRACKS_NUM = 1,
+					MEDIA_FORMAT_TYPE = "PNG",
+					MEDIA_HAS_AUDIO = true,
+					MEDIA_HEIGHT = 4167,
+					MEDIA_IS_SOURCE_RES = true,
+					MEDIA_LAYER_DESC = {
+					},
+					MEDIA_MARK_IN = 0,
+					MEDIA_MARK_OUT = 249,
+					MEDIA_NAME = "devoteam-logo-vector-png.png",
+					MEDIA_NUM_FRAMES = 250,
+					MEDIA_NUM_LAYERS = 0,
+					MEDIA_PAR = 1,
+					MEDIA_PATH = "C:\\Users\\HELIOS NEO 16\\Downloads\\devoteam-logo-vector-png.png",
+					MEDIA_SRC_FRAME_RATE = 50,
+					MEDIA_START_FRAME = 0,
+					MEDIA_WIDTH = 4167
+				},
+			},
+			Inputs = {
+				GlobalOut = Input { Value = 249, },
+				AudioTrack = Input { Value = FuID { "Timeline Audio" }, },
+				Layer = Input { Value = "0", },
+				ClipTimeEnd = Input { Value = 249, },
+				["Gamut.SLogVersion"] = Input { Value = FuID { "SLog2" }, },
+				DeepOutputMode = Input {
+					Value = 0,
+					Disabled = true,
+				},
+			},
+			Version = 1,
+			Clips = {
+				Clip {
+					ID = "Clip1",
+					Multiframe = true,
+					Filename = "C:\\Users\\HELIOS NEO 16\\Downloads\\devoteam-logo-vector-png.png",
+					Length = 250,
+					LengthSetManually = true,
+					GlobalEnd = 249,
+					TrimOut = 249,
+				}
+			}
+		},
+		WhiteCanvas = Background {
+			Inputs = {
+				GlobalOut = Input { Value = 249, },
+				Width = Input { Value = 4167, },
+				Height = Input { Value = 4167, },
+				["Gamut.SLogVersion"] = Input { Value = FuID { "SLog2" }, },
+				TopLeftRed = Input { Value = 1, },
+				TopLeftGreen = Input { Value = 1, },
+				TopLeftBlue = Input { Value = 1, }
+			},
+		},
+		SoftCornerShape = EllipseMask {
+			Inputs = {
+				Filter = Input { Value = FuID { "Fast Gaussian" }, },
+				SoftEdge = Input { Value = 0.05, },
+				MaskWidth = Input { Value = 4167, },
+				MaskHeight = Input { Value = 4167, },
+				PixelAspect = Input { Value = { 1, 1 }, },
+				UseFrameFormatSettings = Input { Value = 1, },
+				ClippingMode = Input { Value = FuID { "None" }, },
+				Center = Input { Value = { 1.04, 0.03 }, },
+				Width = Input { Value = 0.72, },
+				Height = Input { Value = 1.28, }
+			},
+		},
+		BrandTint = Background {
+			Inputs = {
+				GlobalOut = Input { Value = 249, },
+				Width = Input { Value = 4167, },
+				Height = Input { Value = 4167, },
+				["Gamut.SLogVersion"] = Input { Value = FuID { "SLog2" }, },
+				TopLeftRed = Input { Value = 0.914, },
+				TopLeftGreen = Input { Value = 0.255, },
+				TopLeftBlue = Input { Value = 0.369, },
+				TopLeftAlpha = Input { Value = 0.055, },
+				EffectMask = Input {
+					SourceOp = "SoftCornerShape",
+					Source = "Mask",
+				}
+			},
+		},
+		SubtleBrandBackground = Merge {
+			Inputs = {
+				Background = Input {
+					SourceOp = "WhiteCanvas",
+					Source = "Output",
+				},
+				Foreground = Input {
+					SourceOp = "BrandTint",
+					Source = "Output",
+				},
+				PerformDepthMerge = Input { Value = 0, }
+			},
+		},
+		LogoRevealAndReposition = Merge {
+			Inputs = {
+				Blend = Input { Expression = "(1-(1-min(max((time-0)/24,0),1))^3)", },
+				Background = Input {
+					SourceOp = "SubtleBrandBackground",
+					Source = "Output",
+				},
+				Foreground = Input {
+					SourceOp = "OriginalDevoteamLogo",
+					Source = "Output",
+				},
+				Center = Input { Expression = "Point(.5,.5+.255*(min(max((time-60)/52,0),1)^2*(3-2*min(max((time-60)/52,0),1))))", },
+				Size = Input { Expression = "(.205+.007*(1-(1-min(max((time-0)/35,0),1))^3))*(1-.5*(min(max((time-60)/52,0),1)^2*(3-2*min(max((time-60)/52,0),1))))", },
+				PerformDepthMerge = Input { Value = 0, }
+			},
+		},
+		CareerManagersMorning = TextPlus {
+			Inputs = {
+				GlobalOut = Input { Value = 249, },
+				Width = Input { Value = 4167, },
+				Height = Input { Value = 4167, },
+				UseFrameFormatSettings = Input { Value = 1, },
+				["Gamut.SLogVersion"] = Input { Value = FuID { "SLog2" }, },
+				Wrap = Input { Value = 1, },
+				Center = Input {
+					Value = { 0.5, 0.493 },
+					Expression = "Point(.5,.465+.028*(1-(1-min(max((time-83)/50,0),1))^3))",
+				},
+				LayoutRotation = Input { Value = 1, },
+				TransformRotation = Input { Value = 1, },
+				Red1 = Input { Value = 0.235, },
+				Green1 = Input { Value = 0.231, },
+				Blue1 = Input { Value = 0.224, },
+				Softness1 = Input { Value = 1, },
+				StyledText = Input { Value = "Career Managers\nMorning", },
+				Font = Input { Value = "Segoe UI", },
+				Style = Input { Value = "Bold", },
+				Size = Input { Value = 0.083, },
+				VerticalJustificationNew = Input { Value = 3, },
+				HorizontalJustificationNew = Input { Value = 3, }
+			},
+		},
+		TitleReveal = Merge {
+			Inputs = {
+				Blend = Input { Expression = "(1-(1-min(max((time-83)/36,0),1))^3)", },
+				Background = Input {
+					SourceOp = "LogoRevealAndReposition",
+					Source = "Output",
+				},
+				Foreground = Input {
+					SourceOp = "CareerManagersMorning",
+					Source = "Output",
+				},
+				PerformDepthMerge = Input { Value = 0, }
+			},
+		},
+		AccentDrawOn = RectangleMask {
+			Inputs = {
+				Filter = Input { Value = FuID { "Fast Gaussian" }, },
+				MaskWidth = Input { Value = 4167, },
+				MaskHeight = Input { Value = 4167, },
+				PixelAspect = Input { Value = { 1, 1 }, },
+				UseFrameFormatSettings = Input { Value = 1, },
+				ClippingMode = Input { Value = FuID { "None" }, },
+				Center = Input { Value = { 0.5, 0.354 }, },
+				Width = Input { Expression = ".064*(1-(1-min(max((time-110)/44,0),1))^3)", },
+				Height = Input { Value = 0.003, }
+			},
+		},
+		PinkAccent = Background {
+			Inputs = {
+				GlobalOut = Input { Value = 249, },
+				Width = Input { Value = 4167, },
+				Height = Input { Value = 4167, },
+				["Gamut.SLogVersion"] = Input { Value = FuID { "SLog2" }, },
+				TopLeftRed = Input { Value = 0.914, },
+				TopLeftGreen = Input { Value = 0.255, },
+				TopLeftBlue = Input { Value = 0.369, },
+				EffectMask = Input {
+					SourceOp = "AccentDrawOn",
+					Source = "Mask",
+				}
+			},
+		},
+		AccentReveal = Merge {
+			Inputs = {
+				Background = Input {
+					SourceOp = "TitleReveal",
+					Source = "Output",
+				},
+				Foreground = Input {
+					SourceOp = "PinkAccent",
+					Source = "Output",
+				},
+				PerformDepthMerge = Input { Value = 0, }
+			},
+		},
+		LeadWithImpact = TextPlus {
+			Inputs = {
+				GlobalOut = Input { Value = 249, },
+				Width = Input { Value = 4167, },
+				Height = Input { Value = 4167, },
+				UseFrameFormatSettings = Input { Value = 1, },
+				["Gamut.SLogVersion"] = Input { Value = FuID { "SLog2" }, },
+				Wrap = Input { Value = 1, },
+				Center = Input { Expression = "Point(.5,.275+.014*(1-(1-min(max((time-119)/39,0),1))^3))", },
+				LayoutRotation = Input { Value = 1, },
+				TransformRotation = Input { Value = 1, },
+				Red1 = Input { Value = 0.4, },
+				Green1 = Input { Value = 0.39, },
+				Blue1 = Input { Value = 0.38, },
+				Softness1 = Input { Value = 1, },
+				StyledText = Input { Value = "Lead with impact", },
+				Font = Input { Value = "Segoe UI", },
+				Style = Input { Value = "Regular", },
+				Size = Input { Value = 0.032, },
+				VerticalJustificationNew = Input { Value = 3, },
+				HorizontalJustificationNew = Input { Value = 3, }
+			},
+		},
+		SubtitleReveal = Merge {
+			Inputs = {
+				Blend = Input { Expression = "(1-(1-min(max((time-119)/32,0),1))^3)", },
+				Background = Input {
+					SourceOp = "AccentReveal",
+					Source = "Output",
+				},
+				Foreground = Input {
+					SourceOp = "LeadWithImpact",
+					Source = "Output",
+				},
+				PerformDepthMerge = Input { Value = 0, }
+			},
+		},
+		MediaOut1 = Saver {
+			Inputs = {
+				Index = Input { Value = "0", },
+				Input = Input {
+					SourceOp = "SubtitleReveal",
+					Source = "Output",
+				}
+			},
+		}
+	},
+	Frames = {
+	},
+	Prefs = {
+		Comp = {
+			Paths = {
+				Map = {
+					["ResolveCaches:"] = "D:\\editing\\finished\\CacheClip\\28daab14-e5eb-4624-8d6e-e0e01a43fd04\\47af9027-4c95-4cf0-a1d3-ca8946016d12\\715b4c13-7b1c-48cf-b1ec-5c17213c060f\\Fusion"
+				},
+			},
+			LastFile = "C:\\Users\\HELIOS NEO 16\\Downloads\\ets  animtion  best off.psd",
+			Interactive = {
+				Proxy = {
+					Scale = 1,
+				},
+			},
+			FrameFormat = {
+				GuideRatio = 1.77777777777778,
+				DepthInteractive = 3,
+				DepthPreview = 3,
+				Rate = 50,
+				Width = 4167,
+				DepthFull = 3,
+				Height = 4167,
+			},
+			Unsorted = {
+				GlobalEnd = 249,
+			},
+			Views = {
+				FullScreen = {
+					PickW = 1,
+					PickH = 1
+				},
+				View1 = {
+				},
+				Defaults = {
+					Viewer = {
+						Layer = "",
+					},
+					Guides = {
+						SafeImage = true,
+						Center = true,
+						SafeTitle = true,
+					},
+				},
+			},
+		}
+	},
+}

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--DbAppVer="19.1.3.0007" DbPrjVer="14"-->
+<Gallery::GyStill DbId="d9268a80-9c88-4e5d-a5bd-3890b8810e97">
+ <FieldsBlob/>
+ <SrcHint>Timeline 1</SrcHint>
+ <SrcType>1</SrcType>
+ <GalleryPath/>
+ <Label>rebuild-neutral</Label>
+ <RecTC>01:00:00:00</RecTC>
+ <SrcTC>00:00:00:00</SrcTC>
+ <DpxDescriptor>50</DpxDescriptor>
+ <Width>6048</Width>
+ <Height>3402</Height>
+ <BitDepth>10</BitDepth>
+ <PAR>1</PAR>
+ <Endianship>1</Endianship>
+ <CreateTime>2026-11-01T18:15:47.307</CreateTime>
+ <pClipFullVer>
+  <ListMgt::LmVersion DbId="8c1e5dec-6306-4082-8da4-180a683a0ed6">
+   <FieldsBlob/>
+   <Name/>
+   <HasCorrection>true</HasCorrection>
+   <VerType>0</VerType>
+   <ImplVersion>1</ImplVersion>
+   <IncludedInRecording>true</IncludedInRecording>
+   <FlatPassEnabled>false</FlatPassEnabled>
+   <RGBAOutputEnabled>false</RGBAOutputEnabled>
+   <Body>8128b52ffd60d700b50b00b4140ab203080310011a2208a02f10ca1a1d0000803f20a02f28ca1a3538a02f40ca1a48ffffffff0f3abd010802100120be0128b40132243031207c20436f6d6d65726369616c20636f6e747261737420616e642064656e736974793801402c4a730a5208011801324c124a08011a0c089b80803012050d6f1203bd1a0c08a5a69bc43d1a0c0885295c8f3f1a0d08c18180b00812050dc3f5a8c03d0ad73e0a16080218013210120e08011a0a088180c0c1081202100012050304050612520c0a80800c1202100260d3839ed7063a93010803100220cc031e3032207c2047656e746c6520686967686c696768742073686f756c6465724f0a2e28122608011a2208858680b008121a8201170a150a0948158fc275be3d420a080218032840304038034a0e080810501a080818104018082002520e080a10401a08081a1040180a200358011a20380140544a000f006fa305713176d38642c6cecaac5562f51ac8b867e70e8d35e3b40ff292690318718c397107650c</Body>
+   <UseVersionClipProcParams>true</UseVersionClipProcParams>
+  </ListMgt::LmVersion>
+ </pClipFullVer>
+ <pTrackVer>
+  <ListMgt::LmVersion DbId="f3899ac7-3da9-4413-a5a2-d63609607bcf">
+   <FieldsBlob/>
+   <Name/>
+   <HasCorrection>false</HasCorrection>
+   <VerType>1</VerType>
+   <ImplVersion>1</ImplVersion>
+   <IncludedInRecording>true</IncludedInRecording>
+   <FlatPassEnabled>false</FlatPassEnabled>
+   <RGBAOutputEnabled>false</RGBAOutputEnabled>
+   <Body>8128b52ffd20684103000a4408ffffffff0f10011a2208a02f10ca1a1d0000803f20a02f28ca1a350000803f38a02f40ca1a48ffffffff0f20c2fb124a0408021040520408031040580160d3839ed7061a2020be0128b401380140554a00520c0a0a08818080800c1202100260b7849ed706</Body>
+   <UseVersionClipProcParams>true</UseVersionClipProcParams>
+  </ListMgt::LmVersion>
+ </pTrackVer>
+ <PrimaryCCMode>0</PrimaryCCMode>
+</Gallery::GyStill>

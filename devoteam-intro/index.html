@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Devoteam — Lead With Impact</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#171719;color:#f5f3f3;font:16px 'Segoe UI',sans-serif}main{max-width:1150px;margin:48px auto;padding:0 28px}.eyebrow{color:#ed4966;letter-spacing:.16em;font-size:12px;font-weight:700}h1{font-size:32px;margin:12px 0 6px}p{color:#b5b3b7;margin:0 0 26px}video{display:block;width:100%;aspect-ratio:16/9;background:white;border-radius:10px;box-shadow:0 16px 60px #0005}.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:22px}button,a{font:inherit;border:1px solid #454348;border-radius:7px;color:white;background:#242327;padding:11px 18px;text-decoration:none;cursor:pointer}button:first-child{background:#e9415e;border-color:#e9415e}a:hover,button:hover{filter:brightness(1.13)}.meta{font-size:13px;color:#a6a3aa;margin-left:auto}.note{font-size:13px;line-height:1.7;margin-top:24px;max-width:840px}
+</style>
+<main><div class="eyebrow">DEVOTEAM / MOTION PREVIEW</div><h1>Lead With Impact</h1><p>Career Managers Edition · Navy / left-logo revision</p>
+<video id="film" controls playsinline preload="auto" poster="navy-title.jpg" src="Lead-With-Impact-navy-final.mp4?v=2"></video>
+<div class="bar"><button id="replay">Replay intro</button><button id="hold">Show title</button><a href="Lead-With-Impact-navy-final.mp4" download>Download MP4</a><a href="Lead-With-Impact-navy.comp" download>Fusion composition</a><span class="meta">5 seconds · 1920 × 1080 · 50 fps</span></div>
+<p class="note">Actual DaVinci Resolve render. The editable intro is saved as “Devoteam - Lead With Impact - Navy 5s”. No audio is included. The Fusion composition references loyhgog.png in Downloads. Your previous intro and existing video edit are preserved.</p></main>
+<script>const film=document.querySelector('#film');document.querySelector('#replay').onclick=()=>{film.currentTime=0;film.play()};document.querySelector('#hold').onclick=()=>{film.pause();film.currentTime=3.6};</script></html>

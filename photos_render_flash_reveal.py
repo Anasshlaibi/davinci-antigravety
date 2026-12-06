@@ -1,0 +1,1 @@
+exec(open('photos_render_combustible.py').read().replace('Town Team - Working Copy - Before White Frame Update','Town Team - Flash Reveal - Combustible').replace('photos-fashion/combustible','photos-fashion/flash-reveal').replace('Town-Team-Combustible-55s','Town-Team-Flash-Reveal'))

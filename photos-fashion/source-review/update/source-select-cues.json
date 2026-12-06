@@ -1,0 +1,72 @@
+[
+  {
+    "photo": 4738,
+    "frames": 10,
+    "direction": -1,
+    "start": 0,
+    "arrival": 3
+  },
+  {
+    "photo": 4858,
+    "frames": 10,
+    "direction": 1,
+    "start": 10,
+    "arrival": 13
+  },
+  {
+    "photo": 4825,
+    "frames": 11,
+    "direction": -1,
+    "start": 20,
+    "arrival": 23
+  },
+  {
+    "photo": 4898,
+    "frames": 11,
+    "direction": 1,
+    "start": 31,
+    "arrival": 34
+  },
+  {
+    "photo": 4721,
+    "frames": 9,
+    "direction": -1,
+    "start": 42,
+    "arrival": 45
+  },
+  {
+    "photo": 4935,
+    "frames": 12,
+    "direction": 1,
+    "start": 51,
+    "arrival": 54
+  },
+  {
+    "photo": 4754,
+    "frames": 8,
+    "direction": -1,
+    "start": 63,
+    "arrival": 66
+  },
+  {
+    "photo": 4875,
+    "frames": 11,
+    "direction": 1,
+    "start": 71,
+    "arrival": 74
+  },
+  {
+    "photo": 4834,
+    "frames": 14,
+    "direction": -1,
+    "start": 82,
+    "arrival": 85
+  },
+  {
+    "photo": 4913,
+    "frames": 14,
+    "direction": 1,
+    "start": 96,
+    "arrival": 99
+  }
+]

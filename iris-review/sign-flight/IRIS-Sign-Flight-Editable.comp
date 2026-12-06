@@ -1,0 +1,488 @@
+Composition {
+	CurrentTime = 0,
+	RenderRange = { 0, 96 },
+	GlobalRange = { 0, 158 },
+	CurrentID = 27,
+	HiQ = true,
+	PlaybackUpdateMode = 0,
+	StereoMode = false,
+	Version = "DaVinci Resolve Studio 20.3.2.0009",
+	SavedOutputs = 1,
+	HeldTools = 0,
+	DisabledTools = 0,
+	LockedTools = 0,
+	AudioOffset = 0,
+	Resumable = true,
+	OutputClips = {
+	},
+	Tools = {
+		OFFICIAL_LOGO_ARTWORK = Loader {
+			Clips = {
+				Clip {
+					ID = "Clip1",
+					Filename = "C:\\Users\\HELIOS NEO 16\\Documents\\ChatGPT\\da\\iris-review\\logo-outro\\Iris-Official-Logo.png",
+					FormatID = "PNGFormat",
+					StartFrame = -1,
+					LengthSetManually = true,
+					TrimIn = 0,
+					TrimOut = 0,
+					ExtendFirst = 0,
+					ExtendLast = 0,
+					Loop = 0,
+					AspectMode = 0,
+					Depth = 0,
+					TimeCode = 0,
+					GlobalStart = 0,
+					GlobalEnd = 0
+				}
+			},
+			Inputs = {
+				["Gamut.SLogVersion"] = Input { Value = FuID { "SLog2" }, },
+				["Clip1.PNGFormat.PostMultiply"] = Input { Value = 1, }
+			},
+		},
+		MediaIn1 = Loader {
+			ExtentSet = true,
+			CustomData = {
+				MediaProps = {
+					MEDIA_AUDIO_TRACKS_DESC = {
+						{
+							MEDIA_AUDIO_BIT_DEPTH = 32,
+							MEDIA_AUDIO_FRAME_RATE = 50,
+							MEDIA_AUDIO_NUM_CHANNELS = 2,
+							MEDIA_AUDIO_SAMPLE_RATE = 48000,
+							MEDIA_AUDIO_START_TIME = 0,
+							MEDIA_AUDIO_TRACK_ID = "Timeline Audio",
+							MEDIA_AUDIO_TRACK_NAME = "Timeline Audio [Iris - Modular Animations - Refined]"
+						}
+					},
+					MEDIA_AUDIO_TRACKS_NUM = 1,
+					MEDIA_FORMAT_TYPE = "QuickTime",
+					MEDIA_HAS_AUDIO = true,
+					MEDIA_HEIGHT = 1920,
+					MEDIA_IS_SOURCE_RES = true,
+					MEDIA_MARK_IN = 0,
+					MEDIA_MARK_OUT = 96,
+					MEDIA_NAME = "IRIS — Logo Pop Outro",
+					MEDIA_NUM_FRAMES = 159,
+					MEDIA_NUM_LAYERS = 1,
+					MEDIA_PAR = 1,
+					MEDIA_PATH = "C:\\Users\\HELIOS NEO 16\\Documents\\ChatGPT\\da\\iris-review\\modular\\09 Final Website.mov",
+					MEDIA_SRC_FRAME_RATE = 50,
+					MEDIA_START_FRAME = 0,
+					MEDIA_WIDTH = 1080
+				},
+			},
+			Inputs = {
+				GlobalOut = Input { Value = 158, },
+				AudioTrack = Input { Value = FuID { "Timeline Audio" }, },
+				Layer = Input { Value = "0", },
+				ClipTimeEnd = Input { Value = 158, },
+				["Gamut.SLogVersion"] = Input { Value = FuID { "SLog2" }, },
+				DeepOutputMode = Input {
+					Value = 0,
+					Disabled = true,
+				},
+			},
+			Version = 1,
+			Clips = {
+				Clip {
+					ID = "Clip1",
+					Multiframe = true,
+					Filename = "C:\\Users\\HELIOS NEO 16\\Documents\\ChatGPT\\da\\iris-review\\modular\\09 Final Website.mov",
+					Length = 159,
+					LengthSetManually = true,
+					GlobalEnd = 158,
+					TrimOut = 158,
+				}
+			}
+		},
+		TRANSPARENT_CANVAS = Background {
+			Inputs = {
+				GlobalOut = Input { Value = 158, },
+				Width = Input { Value = 1080, },
+				Height = Input { Value = 1920, },
+				["Gamut.SLogVersion"] = Input { Value = FuID { "SLog2" }, },
+				TopLeftAlpha = Input { Value = 0, }
+			},
+		},
+		REMOVE_WHITE_CARD = LumaKeyer {
+			Inputs = {
+				High = Input { Value = 0.97, },
+				Low = Input { Value = 0.87, },
+				Filter = Input { Value = FuID { "Fast Gaussian" }, },
+				Invert = Input { Value = 1, },
+				Input = Input {
+					SourceOp = "OFFICIAL_LOGO_ARTWORK",
+					Source = "Output",
+				}
+			},
+		},
+		ISOLATE_SLOGAN = Crop {
+			Inputs = {
+				XOffset = Input { Value = 85, },
+				YOffset = Input { Value = 60, },
+				XSize = Input { Value = 1030, },
+				YSize = Input { Value = 95, },
+				Input = Input {
+					SourceOp = "REMOVE_WHITE_CARD",
+					Source = "Output",
+				}
+			},
+		},
+		VIDEO_REVERSE_SLOGAN = Custom {
+			Inputs = {
+				LUTIn1 = Input {
+					SourceOp = "CustomTool1LUTIn11",
+					Source = "Value",
+				},
+				LUTIn2 = Input {
+					SourceOp = "CustomTool1LUTIn21",
+					Source = "Value",
+				},
+				LUTIn3 = Input {
+					SourceOp = "CustomTool1LUTIn31",
+					Source = "Value",
+				},
+				LUTIn4 = Input {
+					SourceOp = "CustomTool1LUTIn41",
+					Source = "Value",
+				},
+				RedExpression = Input { Value = "0.97*a1", },
+				GreenExpression = Input { Value = "0.97*a1", },
+				BlueExpression = Input { Value = "0.97*a1", },
+				Image1 = Input {
+					SourceOp = "ISOLATE_SLOGAN",
+					Source = "Output",
+				}
+			},
+		},
+		CustomTool1LUTIn11 = LUTBezier {
+			KeyColorSplines = {
+				[0] = {
+					[0] = { 0, RH = { 0.333333333333333, 0.333333333333333 }, Flags = { Linear = true } },
+					[1] = { 1, LH = { 0.666666666666667, 0.666666666666667 }, Flags = { Linear = true } }
+				}
+			},
+			SplineColor = { Red = 0, Green = 0, Blue = 0 },
+			CtrlWZoom = false,
+			NameSet = true,
+		},
+		CustomTool1LUTIn21 = LUTBezier {
+			KeyColorSplines = {
+				[0] = {
+					[0] = { 0, RH = { 0.333333333333333, 0.333333333333333 }, Flags = { Linear = true } },
+					[1] = { 1, LH = { 0.666666666666667, 0.666666666666667 }, Flags = { Linear = true } }
+				}
+			},
+			SplineColor = { Red = 0, Green = 0, Blue = 0 },
+			CtrlWZoom = false,
+			NameSet = true,
+		},
+		CustomTool1LUTIn31 = LUTBezier {
+			KeyColorSplines = {
+				[0] = {
+					[0] = { 0, RH = { 0.333333333333333, 0.333333333333333 }, Flags = { Linear = true } },
+					[1] = { 1, LH = { 0.666666666666667, 0.666666666666667 }, Flags = { Linear = true } }
+				}
+			},
+			SplineColor = { Red = 0, Green = 0, Blue = 0 },
+			CtrlWZoom = false,
+			NameSet = true,
+		},
+		CustomTool1LUTIn41 = LUTBezier {
+			KeyColorSplines = {
+				[0] = {
+					[0] = { 0, RH = { 0.333333333333333, 0.333333333333333 }, Flags = { Linear = true } },
+					[1] = { 1, LH = { 0.666666666666667, 0.666666666666667 }, Flags = { Linear = true } }
+				}
+			},
+			SplineColor = { Red = 0, Green = 0, Blue = 0 },
+			CtrlWZoom = false,
+			NameSet = true,
+		},
+		SIGN_ENERGY_SLOGAN = SoftGlow {
+			Inputs = {
+				Blend = Input { Expression = ".10+.28*exp(-time/15)", },
+				Filter = Input { Value = FuID { "Fast Gaussian" }, },
+				Threshold = Input { Value = 0.08, },
+				Gain = Input { Value = 1.1, },
+				XGlowSize = Input { Value = 5, },
+				YGlowSize = Input { Value = 5, },
+				Input = Input {
+					SourceOp = "VIDEO_REVERSE_SLOGAN",
+					Source = "Output",
+				}
+			},
+		},
+		ISOLATE_MA = Crop {
+			Inputs = {
+				XOffset = Input { Value = 770, },
+				YOffset = Input { Value = 210, },
+				XSize = Input { Value = 340, },
+				YSize = Input { Value = 175, },
+				Input = Input {
+					SourceOp = "REMOVE_WHITE_CARD",
+					Source = "Output",
+				}
+			},
+		},
+		VIDEO_REVERSE_MA = Custom {
+			Inputs = {
+				LUTIn1 = Input {
+					SourceOp = "CustomTool1LUTIn1",
+					Source = "Value",
+				},
+				LUTIn2 = Input {
+					SourceOp = "CustomTool1LUTIn2",
+					Source = "Value",
+				},
+				LUTIn3 = Input {
+					SourceOp = "CustomTool1LUTIn3",
+					Source = "Value",
+				},
+				LUTIn4 = Input {
+					SourceOp = "CustomTool1LUTIn4",
+					Source = "Value",
+				},
+				RedExpression = Input { Value = "(r1+(0.97-r1)*max(0,min(1,(0.55-r1)*10)))*a1", },
+				GreenExpression = Input { Value = "(g1+(0.97-g1)*max(0,min(1,(0.55-r1)*10)))*a1", },
+				BlueExpression = Input { Value = "(b1+(0.97-b1)*max(0,min(1,(0.55-r1)*10)))*a1", },
+				Image1 = Input {
+					SourceOp = "ISOLATE_MA",
+					Source = "Output",
+				}
+			},
+		},
+		CustomTool1LUTIn1 = LUTBezier {
+			KeyColorSplines = {
+				[0] = {
+					[0] = { 0, RH = { 0.333333333333333, 0.333333333333333 }, Flags = { Linear = true } },
+					[1] = { 1, LH = { 0.666666666666667, 0.666666666666667 }, Flags = { Linear = true } }
+				}
+			},
+			SplineColor = { Red = 0, Green = 0, Blue = 0 },
+			CtrlWZoom = false,
+			NameSet = true,
+		},
+		CustomTool1LUTIn2 = LUTBezier {
+			KeyColorSplines = {
+				[0] = {
+					[0] = { 0, RH = { 0.333333333333333, 0.333333333333333 }, Flags = { Linear = true } },
+					[1] = { 1, LH = { 0.666666666666667, 0.666666666666667 }, Flags = { Linear = true } }
+				}
+			},
+			SplineColor = { Red = 0, Green = 0, Blue = 0 },
+			CtrlWZoom = false,
+			NameSet = true,
+		},
+		CustomTool1LUTIn3 = LUTBezier {
+			KeyColorSplines = {
+				[0] = {
+					[0] = { 0, RH = { 0.333333333333333, 0.333333333333333 }, Flags = { Linear = true } },
+					[1] = { 1, LH = { 0.666666666666667, 0.666666666666667 }, Flags = { Linear = true } }
+				}
+			},
+			SplineColor = { Red = 0, Green = 0, Blue = 0 },
+			CtrlWZoom = false,
+			NameSet = true,
+		},
+		CustomTool1LUTIn4 = LUTBezier {
+			KeyColorSplines = {
+				[0] = {
+					[0] = { 0, RH = { 0.333333333333333, 0.333333333333333 }, Flags = { Linear = true } },
+					[1] = { 1, LH = { 0.666666666666667, 0.666666666666667 }, Flags = { Linear = true } }
+				}
+			},
+			SplineColor = { Red = 0, Green = 0, Blue = 0 },
+			CtrlWZoom = false,
+			NameSet = true,
+		},
+		SIGN_ENERGY_MA = SoftGlow {
+			Inputs = {
+				Blend = Input { Expression = ".10+.28*exp(-time/15)", },
+				Filter = Input { Value = FuID { "Fast Gaussian" }, },
+				Threshold = Input { Value = 0.08, },
+				Gain = Input { Value = 1.1, },
+				XGlowSize = Input { Value = 5, },
+				YGlowSize = Input { Value = 5, },
+				Input = Input {
+					SourceOp = "VIDEO_REVERSE_MA",
+					Source = "Output",
+				}
+			},
+		},
+		ISOLATE_IRIS = Crop {
+			Inputs = {
+				XOffset = Input { Value = 85, },
+				YOffset = Input { Value = 205, },
+				XSize = Input { Value = 665, },
+				YSize = Input { Value = 365, },
+				Input = Input {
+					SourceOp = "REMOVE_WHITE_CARD",
+					Source = "Output",
+				}
+			},
+		},
+		SIGN_ENERGY_IRIS = SoftGlow {
+			Inputs = {
+				Blend = Input { Expression = ".10+.28*exp(-time/15)", },
+				Filter = Input { Value = FuID { "Fast Gaussian" }, },
+				Threshold = Input { Value = 0.08, },
+				Gain = Input { Value = 1.1, },
+				XGlowSize = Input { Value = 5, },
+				YGlowSize = Input { Value = 5, },
+				Input = Input {
+					SourceOp = "ISOLATE_IRIS",
+					Source = "Output",
+				}
+			},
+		},
+		MOVE_IRIS = Merge {
+			Inputs = {
+				Blend = Input { Expression = "min(max(time/5,0),1)", },
+				MotionBlur = Input { Value = 1, },
+				Quality = Input { Value = 4, },
+				ShutterAngle = Input { Value = 140, },
+				Background = Input {
+					SourceOp = "TRANSPARENT_CANVAS",
+					Source = "Output",
+				},
+				Foreground = Input {
+					SourceOp = "SIGN_ENERGY_IRIS",
+					Source = "Output",
+				},
+				Center = Input { Expression = "Point(((1-(min(max((time-8)/28,0),1)*min(max((time-8)/28,0),1)*(3-2*min(max((time-8)/28,0),1))))^3*0.46+3*(1-(min(max((time-8)/28,0),1)*min(max((time-8)/28,0),1)*(3-2*min(max((time-8)/28,0),1))))^2*(min(max((time-8)/28,0),1)*min(max((time-8)/28,0),1)*(3-2*min(max((time-8)/28,0),1)))*0.13+3*(1-(min(max((time-8)/28,0),1)*min(max((time-8)/28,0),1)*(3-2*min(max((time-8)/28,0),1))))*(min(max((time-8)/28,0),1)*min(max((time-8)/28,0),1)*(3-2*min(max((time-8)/28,0),1)))^2*0.12+(min(max((time-8)/28,0),1)*min(max((time-8)/28,0),1)*(3-2*min(max((time-8)/28,0),1)))^3*0.35),((1-(min(max((time-8)/28,0),1)*min(max((time-8)/28,0),1)*(3-2*min(max((time-8)/28,0),1))))^3*0.916+3*(1-(min(max((time-8)/28,0),1)*min(max((time-8)/28,0),1)*(3-2*min(max((time-8)/28,0),1))))^2*(min(max((time-8)/28,0),1)*min(max((time-8)/28,0),1)*(3-2*min(max((time-8)/28,0),1)))*0.8+3*(1-(min(max((time-8)/28,0),1)*min(max((time-8)/28,0),1)*(3-2*min(max((time-8)/28,0),1))))*(min(max((time-8)/28,0),1)*min(max((time-8)/28,0),1)*(3-2*min(max((time-8)/28,0),1)))^2*0.26+(min(max((time-8)/28,0),1)*min(max((time-8)/28,0),1)*(3-2*min(max((time-8)/28,0),1)))^3*0.28))", },
+				Size = Input { Expression = "0.84+(0.87-0.84)*(min(max((time-8)/28,0),1)*min(max((time-8)/28,0),1)*(3-2*min(max((time-8)/28,0),1)))+.035*exp(-abs(time-36)/10)*sin((time-36)/5)", },
+				Angle = Input { Expression = "-8*sin((min(max((time-8)/28,0),1)*min(max((time-8)/28,0),1)*(3-2*min(max((time-8)/28,0),1)))*3.14159)", },
+				PerformDepthMerge = Input { Value = 0, }
+			},
+		},
+		MOVE_MA = Merge {
+			Inputs = {
+				Blend = Input { Expression = "min(max(time/5,0),1)", },
+				MotionBlur = Input { Value = 1, },
+				Quality = Input { Value = 4, },
+				ShutterAngle = Input { Value = 140, },
+				Background = Input {
+					SourceOp = "MOVE_IRIS",
+					Source = "Output",
+				},
+				Foreground = Input {
+					SourceOp = "SIGN_ENERGY_MA",
+					Source = "Output",
+				},
+				Center = Input { Expression = "Point(((1-(min(max((time-12)/30,0),1)*min(max((time-12)/30,0),1)*(3-2*min(max((time-12)/30,0),1))))^3*0.84+3*(1-(min(max((time-12)/30,0),1)*min(max((time-12)/30,0),1)*(3-2*min(max((time-12)/30,0),1))))^2*(min(max((time-12)/30,0),1)*min(max((time-12)/30,0),1)*(3-2*min(max((time-12)/30,0),1)))*0.99+3*(1-(min(max((time-12)/30,0),1)*min(max((time-12)/30,0),1)*(3-2*min(max((time-12)/30,0),1))))*(min(max((time-12)/30,0),1)*min(max((time-12)/30,0),1)*(3-2*min(max((time-12)/30,0),1)))^2*1.0+(min(max((time-12)/30,0),1)*min(max((time-12)/30,0),1)*(3-2*min(max((time-12)/30,0),1)))^3*0.8),((1-(min(max((time-12)/30,0),1)*min(max((time-12)/30,0),1)*(3-2*min(max((time-12)/30,0),1))))^3*0.886+3*(1-(min(max((time-12)/30,0),1)*min(max((time-12)/30,0),1)*(3-2*min(max((time-12)/30,0),1))))^2*(min(max((time-12)/30,0),1)*min(max((time-12)/30,0),1)*(3-2*min(max((time-12)/30,0),1)))*0.78+3*(1-(min(max((time-12)/30,0),1)*min(max((time-12)/30,0),1)*(3-2*min(max((time-12)/30,0),1))))*(min(max((time-12)/30,0),1)*min(max((time-12)/30,0),1)*(3-2*min(max((time-12)/30,0),1)))^2*0.3+(min(max((time-12)/30,0),1)*min(max((time-12)/30,0),1)*(3-2*min(max((time-12)/30,0),1)))^3*0.28))", },
+				Size = Input { Expression = "0.84+(0.87-0.84)*(min(max((time-12)/30,0),1)*min(max((time-12)/30,0),1)*(3-2*min(max((time-12)/30,0),1)))+.035*exp(-abs(time-42)/10)*sin((time-42)/5)", },
+				Angle = Input { Expression = "7*sin((min(max((time-12)/30,0),1)*min(max((time-12)/30,0),1)*(3-2*min(max((time-12)/30,0),1)))*3.14159)", },
+				PerformDepthMerge = Input { Value = 0, }
+			},
+		},
+		MOVE_SLOGAN = Merge {
+			Inputs = {
+				Blend = Input { Expression = "min(max(time/5,0),1)", },
+				MotionBlur = Input { Value = 1, },
+				Quality = Input { Value = 4, },
+				ShutterAngle = Input { Value = 140, },
+				Background = Input {
+					SourceOp = "MOVE_MA",
+					Source = "Output",
+				},
+				Foreground = Input {
+					SourceOp = "SIGN_ENERGY_SLOGAN",
+					Source = "Output",
+				},
+				Center = Input { Expression = "Point(((1-(min(max((time-16)/32,0),1)*min(max((time-16)/32,0),1)*(3-2*min(max((time-16)/32,0),1))))^3*0.55+3*(1-(min(max((time-16)/32,0),1)*min(max((time-16)/32,0),1)*(3-2*min(max((time-16)/32,0),1))))^2*(min(max((time-16)/32,0),1)*min(max((time-16)/32,0),1)*(3-2*min(max((time-16)/32,0),1)))*1.11+3*(1-(min(max((time-16)/32,0),1)*min(max((time-16)/32,0),1)*(3-2*min(max((time-16)/32,0),1))))*(min(max((time-16)/32,0),1)*min(max((time-16)/32,0),1)*(3-2*min(max((time-16)/32,0),1)))^2*1.1+(min(max((time-16)/32,0),1)*min(max((time-16)/32,0),1)*(3-2*min(max((time-16)/32,0),1)))^3*0.5),((1-(min(max((time-16)/32,0),1)*min(max((time-16)/32,0),1)*(3-2*min(max((time-16)/32,0),1))))^3*0.815+3*(1-(min(max((time-16)/32,0),1)*min(max((time-16)/32,0),1)*(3-2*min(max((time-16)/32,0),1))))^2*(min(max((time-16)/32,0),1)*min(max((time-16)/32,0),1)*(3-2*min(max((time-16)/32,0),1)))*0.72+3*(1-(min(max((time-16)/32,0),1)*min(max((time-16)/32,0),1)*(3-2*min(max((time-16)/32,0),1))))*(min(max((time-16)/32,0),1)*min(max((time-16)/32,0),1)*(3-2*min(max((time-16)/32,0),1)))^2*0.18+(min(max((time-16)/32,0),1)*min(max((time-16)/32,0),1)*(3-2*min(max((time-16)/32,0),1)))^3*0.155))", },
+				Size = Input { Expression = "0.84+(0.78-0.84)*(min(max((time-16)/32,0),1)*min(max((time-16)/32,0),1)*(3-2*min(max((time-16)/32,0),1)))+.035*exp(-abs(time-48)/10)*sin((time-48)/5)", },
+				Angle = Input { Expression = "7*sin((min(max((time-16)/32,0),1)*min(max((time-16)/32,0),1)*(3-2*min(max((time-16)/32,0),1)))*3.14159)", },
+				PerformDepthMerge = Input { Value = 0, }
+			},
+		},
+		FINAL_GLEAM_PATH = RectangleMask {
+			Inputs = {
+				Filter = Input { Value = FuID { "Fast Gaussian" }, },
+				SoftEdge = Input { Value = 0.04, },
+				MaskWidth = Input { Value = 1080, },
+				MaskHeight = Input { Value = 1920, },
+				PixelAspect = Input { Value = { 1, 1 }, },
+				UseFrameFormatSettings = Input { Value = 1, },
+				ClippingMode = Input { Value = FuID { "None" }, },
+				Center = Input { Expression = "Point(-.15+1.3*(min(max((time-52)/23,0),1)*min(max((time-52)/23,0),1)*(3-2*min(max((time-52)/23,0),1))),.26)", },
+				Width = Input { Value = 0.045, },
+				Height = Input { Value = 0.34, },
+				Angle = Input { Value = -20, }
+			},
+		},
+		LOGO_LIGHT_SWEEP = BrightnessContrast {
+			Inputs = {
+				ProcessAlpha = Input { Value = 0, },
+				Gain = Input { Value = 1.18, },
+				Brightness = Input { Value = 0.2, },
+				Input = Input {
+					SourceOp = "MOVE_SLOGAN",
+					Source = "Output",
+				},
+				EffectMask = Input {
+					SourceOp = "FINAL_GLEAM_PATH",
+					Source = "Mask",
+				}
+			},
+		},
+		MediaOut1 = Saver {
+			Inputs = {
+				Index = Input { Value = "0", },
+				Input = Input {
+					SourceOp = "LOGO_LIGHT_SWEEP",
+					Source = "Output",
+				}
+			},
+		}
+	},
+	Frames = {
+	},
+	Prefs = {
+		Comp = {
+			Paths = {
+				Map = {
+					["ResolveCaches:"] = "D:\\editing\\finished\\CacheClip\\ef00f664-3db7-49f3-8fba-4eba0eefaf76\\3925fa16-270f-4e1c-8b1b-d1579b77cc07\\baed5858-b339-4626-b4d0-59a6640ab2ed\\Fusion",
+				},
+			},
+			LastFile = "C:\\Users\\HELIOS NEO 16\\Downloads\\ets  animtion  best off.psd",
+			Interactive = {
+				Proxy = {
+					Scale = 1,
+				},
+			},
+			FrameFormat = {
+				GuideRatio = 1.77777777777778,
+				DepthFull = 3,
+				DepthPreview = 3,
+				Rate = 50,
+				Width = 1080,
+				Height = 1920,
+				DepthInteractive = 3,
+			},
+			Views = {
+				FullScreen = {
+					PickW = 1,
+					PickH = 1
+				},
+				View1 = {
+				},
+				Defaults = {
+					Viewer = {
+						Layer = "",
+					},
+					Guides = {
+						SafeImage = true,
+						Center = true,
+						SafeTitle = true,
+					},
+				},
+			},
+			Unsorted = {
+				GlobalEnd = 158
+			},
+		}
+	},
+}

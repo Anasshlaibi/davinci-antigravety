@@ -1,0 +1,178 @@
+Composition {
+	CurrentTime = 0,
+	RenderRange = { 0, 61 },
+	GlobalRange = { -364, 628 },
+	CurrentID = 4,
+	HiQ = true,
+	PlaybackUpdateMode = 0,
+	StereoMode = false,
+	Version = "DaVinci Resolve Studio 20.3.2.0009",
+	SavedOutputs = 0,
+	HeldTools = 0,
+	DisabledTools = 0,
+	LockedTools = 0,
+	AudioOffset = 0,
+	Resumable = true,
+	OutputClips = {
+	},
+	Tools = {
+		MediaIn1 = Loader {
+			ExtentSet = true,
+			CustomData = {
+				MediaProps = {
+					MEDIA_AUDIO_TRACKS_DESC = {
+						{
+							MEDIA_AUDIO_BIT_DEPTH = 32,
+							MEDIA_AUDIO_FRAME_RATE = 59.9400599400599,
+							MEDIA_AUDIO_NUM_CHANNELS = 2,
+							MEDIA_AUDIO_SAMPLE_RATE = 48000,
+							MEDIA_AUDIO_START_TIME = 0,
+							MEDIA_AUDIO_TRACK_ID = "Timeline Audio",
+							MEDIA_AUDIO_TRACK_NAME = "Timeline Audio [Secret Meeting - White Friday Teaser]"
+						},
+						{
+							MEDIA_AUDIO_BIT_DEPTH = 32,
+							MEDIA_AUDIO_FRAME_RATE = 59.9400599400599,
+							MEDIA_AUDIO_NUM_CHANNELS = 2,
+							MEDIA_AUDIO_SAMPLE_RATE = 48000,
+							MEDIA_AUDIO_START_TIME = 0,
+							MEDIA_AUDIO_TRACK_ID = "ced0078c-1b37-446a-95c5-604dda4552c4",
+							MEDIA_AUDIO_TRACK_NAME = "PAT_4660.MOV"
+						}
+					},
+					MEDIA_AUDIO_TRACKS_NUM = 2,
+					MEDIA_FORMAT_TYPE = "QuickTime",
+					MEDIA_HAS_AUDIO = true,
+					MEDIA_HEIGHT = 3024,
+					MEDIA_IS_SOURCE_RES = true,
+					MEDIA_MARK_IN = 0,
+					MEDIA_MARK_OUT = 61,
+					MEDIA_NAME = "PAT_4660.MOV",
+					MEDIA_NUM_FRAMES = 993,
+					MEDIA_NUM_LAYERS = 1,
+					MEDIA_PAR = 1,
+					MEDIA_PATH = "D:\\editing\\reels\\PAT_4660.MOV",
+					MEDIA_SRC_FRAME_RATE = 59.9400599400599,
+					MEDIA_START_FRAME = -364,
+					MEDIA_WIDTH = 5376
+				},
+			},
+			Inputs = {
+				GlobalIn = Input { Value = -364, },
+				GlobalOut = Input { Value = 628, },
+				AudioTrack = Input { Value = FuID { "Timeline Audio" }, },
+				Layer = Input { Value = "0", },
+				ClipTimeStart = Input { Value = -364, },
+				ClipTimeEnd = Input { Value = 628, },
+				["Gamut.SLogVersion"] = Input { Value = FuID { "SLog2" }, },
+				DeepOutputMode = Input {
+					Value = 0,
+					Disabled = true,
+				},
+			},
+			Version = 1,
+			Clips = {
+				Clip {
+					ID = "Clip1",
+					Multiframe = true,
+					Filename = "D:\\editing\\reels\\PAT_4660.MOV",
+					Length = 993,
+					LengthSetManually = true,
+					GlobalStart = -364,
+					GlobalEnd = 628,
+					TrimIn = -364,
+					TrimOut = 628,
+				}
+			}
+		},
+		GreyishLook = ColorCorrector {
+			Inputs = {
+				WheelSaturation1 = Input { Value = 0.32, },
+				ColorRanges = Input {
+					Value = ColorCurves {
+						Curves = {
+							{
+								Points = {
+									{ 0, 1 },
+									{ 0.4, 0.2 },
+									{ 0.6, 0 },
+									{ 1, 0 }
+								}
+							},
+							{
+								Points = {
+									{ 0, 0 },
+									{ 0.4, 0 },
+									{ 0.6, 0.2 },
+									{ 1, 1 }
+								}
+							}
+						}
+					},
+				},
+				HistogramIgnoreTransparent = Input { Value = 1, },
+				Input = Input {
+					SourceOp = "MediaIn1",
+					Source = "Output",
+				}
+			},
+		},
+		MediaOut1 = Saver {
+			Inputs = {
+				Index = Input { Value = "0", },
+				Input = Input {
+					SourceOp = "GreyishLook",
+					Source = "Output",
+				}
+			},
+		}
+	},
+	Frames = {
+	},
+	Prefs = {
+		Comp = {
+			Paths = {
+				Map = {
+					["ResolveCaches:"] = "D:\\editing\\finished\\CacheClip\\312bc900-4157-417c-a70b-e50ed059d0cd\\16d71e4d-9c58-4192-8b88-7e6ef72fd3a4\\1ce81931-33ca-4d3b-92a3-529cebb624c5\\Fusion"
+				},
+			},
+			LastFile = "C:\\Users\\HELIOS NEO 16\\Downloads\\ets  animtion  best off.psd",
+			Interactive = {
+				Proxy = {
+					Scale = 1,
+				},
+			},
+			FrameFormat = {
+				GuideRatio = 1.77777777777778,
+				DepthInteractive = 3,
+				DepthPreview = 3,
+				Rate = 59.9400599400599,
+				Width = 5376,
+				DepthFull = 3,
+				Height = 3024,
+			},
+			Unsorted = {
+				GlobalEnd = 628,
+				GlobalStart = 4294966932
+			},
+			Views = {
+				FullScreen = {
+					PickW = 1,
+					PickH = 1
+				},
+				View1 = {
+				},
+				Defaults = {
+					Viewer = {
+						Layer = "",
+					},
+					Guides = {
+						SafeImage = true,
+						Center = true,
+						SafeTitle = true,
+					},
+				},
+			},
+		}
+	},
+}

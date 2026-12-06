@@ -1,0 +1,259 @@
+Composition {
+	CurrentTime = 0,
+	RenderRange = { 0, 59 },
+	GlobalRange = { 0, 59 },
+	CurrentID = 12,
+	HiQ = true,
+	PlaybackUpdateMode = 0,
+	StereoMode = false,
+	Version = "DaVinci Resolve Studio 20.3.2.0009",
+	SavedOutputs = 0,
+	HeldTools = 0,
+	DisabledTools = 0,
+	LockedTools = 0,
+	AudioOffset = 0,
+	Resumable = true,
+	OutputClips = {
+	},
+	Tools = {
+		MediaIn1 = Loader {
+			ExtentSet = true,
+			CustomData = {
+				MediaProps = {
+					MEDIA_AUDIO_TRACKS_DESC = {
+						{
+							MEDIA_AUDIO_BIT_DEPTH = 32,
+							MEDIA_AUDIO_FRAME_RATE = 25,
+							MEDIA_AUDIO_NUM_CHANNELS = 2,
+							MEDIA_AUDIO_SAMPLE_RATE = 48000,
+							MEDIA_AUDIO_START_TIME = 0,
+							MEDIA_AUDIO_TRACK_ID = "Timeline Audio",
+							MEDIA_AUDIO_TRACK_NAME = "Timeline Audio [Town Team - After Hours Photo Session - 24s]"
+						}
+					},
+					MEDIA_AUDIO_TRACKS_NUM = 1,
+					MEDIA_FORMAT_TYPE = "QuickTime",
+					MEDIA_HAS_AUDIO = true,
+					MEDIA_HEIGHT = 1920,
+					MEDIA_IS_SOURCE_RES = true,
+					MEDIA_MARK_IN = 0,
+					MEDIA_MARK_OUT = 59,
+					MEDIA_NAME = "Contact-Sheet.mp4",
+					MEDIA_NUM_FRAMES = 60,
+					MEDIA_NUM_LAYERS = 1,
+					MEDIA_PAR = 1,
+					MEDIA_PATH = "C:\\Users\\HELIOS NEO 16\\Documents\\ChatGPT\\da\\photos-fashion\\Contact-Sheet.mp4",
+					MEDIA_SRC_FRAME_RATE = 25,
+					MEDIA_START_FRAME = 0,
+					MEDIA_WIDTH = 1080
+				},
+			},
+			Inputs = {
+				GlobalOut = Input { Value = 59, },
+				AudioTrack = Input { Value = FuID { "Timeline Audio" }, },
+				Layer = Input { Value = "0", },
+				ClipTimeEnd = Input { Value = 59, },
+				["Gamut.SLogVersion"] = Input { Value = FuID { "SLog2" }, },
+				DeepOutputMode = Input {
+					Value = 0,
+					Disabled = true,
+				},
+			},
+			Version = 1,
+			Clips = {
+				Clip {
+					ID = "Clip1",
+					Multiframe = true,
+					Filename = "C:\\Users\\HELIOS NEO 16\\Documents\\ChatGPT\\da\\photos-fashion\\Contact-Sheet.mp4",
+					Length = 60,
+					LengthSetManually = true,
+					GlobalEnd = 59,
+					TrimOut = 59,
+				}
+			}
+		},
+		BlackContactCanvas = Background {
+			Inputs = {
+				GlobalOut = Input { Value = 59, },
+				Width = Input { Value = 1080, },
+				Height = Input { Value = 1920, },
+				["Gamut.SLogVersion"] = Input { Value = FuID { "SLog2" }, },
+				TopLeftRed = Input { Value = 0.008, },
+				TopLeftGreen = Input { Value = 0.008, },
+				TopLeftBlue = Input { Value = 0.008, }
+			},
+		},
+		Panel0Mask = RectangleMask {
+			Inputs = {
+				Filter = Input { Value = FuID { "Fast Gaussian" }, },
+				MaskWidth = Input { Value = 1080, },
+				MaskHeight = Input { Value = 1920, },
+				PixelAspect = Input { Value = { 1, 1 }, },
+				UseFrameFormatSettings = Input { Value = 1, },
+				ClippingMode = Input { Value = FuID { "None" }, },
+				Center = Input { Value = { 0.25, 0.75 }, }
+			},
+		},
+		Panel0Reveal = Merge {
+			Inputs = {
+				Blend = Input { Expression = "min(max((time-0)/4,0),1)", },
+				Background = Input {
+					SourceOp = "BlackContactCanvas",
+					Source = "Output",
+				},
+				Foreground = Input {
+					SourceOp = "MediaIn1",
+					Source = "Output",
+				},
+				PerformDepthMerge = Input { Value = 0, },
+				EffectMask = Input {
+					SourceOp = "Panel0Mask",
+					Source = "Mask",
+				}
+			},
+		},
+		Panel1Mask = RectangleMask {
+			Inputs = {
+				Filter = Input { Value = FuID { "Fast Gaussian" }, },
+				MaskWidth = Input { Value = 1080, },
+				MaskHeight = Input { Value = 1920, },
+				PixelAspect = Input { Value = { 1, 1 }, },
+				UseFrameFormatSettings = Input { Value = 1, },
+				ClippingMode = Input { Value = FuID { "None" }, },
+				Center = Input { Value = { 0.75, 0.75 }, }
+			},
+		},
+		Panel1Reveal = Merge {
+			Inputs = {
+				Blend = Input { Expression = "min(max((time-4)/4,0),1)", },
+				Background = Input {
+					SourceOp = "Panel0Reveal",
+					Source = "Output",
+				},
+				Foreground = Input {
+					SourceOp = "MediaIn1",
+					Source = "Output",
+				},
+				PerformDepthMerge = Input { Value = 0, },
+				EffectMask = Input {
+					SourceOp = "Panel1Mask",
+					Source = "Mask",
+				}
+			},
+		},
+		Panel2Mask = RectangleMask {
+			Inputs = {
+				Filter = Input { Value = FuID { "Fast Gaussian" }, },
+				MaskWidth = Input { Value = 1080, },
+				MaskHeight = Input { Value = 1920, },
+				PixelAspect = Input { Value = { 1, 1 }, },
+				UseFrameFormatSettings = Input { Value = 1, },
+				ClippingMode = Input { Value = FuID { "None" }, },
+				Center = Input { Value = { 0.25, 0.25 }, }
+			},
+		},
+		Panel2Reveal = Merge {
+			Inputs = {
+				Blend = Input { Expression = "min(max((time-8)/4,0),1)", },
+				Background = Input {
+					SourceOp = "Panel1Reveal",
+					Source = "Output",
+				},
+				Foreground = Input {
+					SourceOp = "MediaIn1",
+					Source = "Output",
+				},
+				PerformDepthMerge = Input { Value = 0, },
+				EffectMask = Input {
+					SourceOp = "Panel2Mask",
+					Source = "Mask",
+				}
+			},
+		},
+		Panel3Mask = RectangleMask {
+			Inputs = {
+				Filter = Input { Value = FuID { "Fast Gaussian" }, },
+				MaskWidth = Input { Value = 1080, },
+				MaskHeight = Input { Value = 1920, },
+				PixelAspect = Input { Value = { 1, 1 }, },
+				UseFrameFormatSettings = Input { Value = 1, },
+				ClippingMode = Input { Value = FuID { "None" }, },
+				Center = Input { Value = { 0.75, 0.25 }, }
+			},
+		},
+		Panel3Reveal = Merge {
+			Inputs = {
+				Blend = Input { Expression = "min(max((time-12)/4,0),1)", },
+				Background = Input {
+					SourceOp = "Panel2Reveal",
+					Source = "Output",
+				},
+				Foreground = Input {
+					SourceOp = "MediaIn1",
+					Source = "Output",
+				},
+				PerformDepthMerge = Input { Value = 0, },
+				EffectMask = Input {
+					SourceOp = "Panel3Mask",
+					Source = "Mask",
+				}
+			},
+		},
+		MediaOut1 = Saver {
+			Inputs = {
+				Index = Input { Value = "0", },
+				Input = Input {
+					SourceOp = "Panel3Reveal",
+					Source = "Output",
+				}
+			},
+		}
+	},
+	Frames = {
+	},
+	Prefs = {
+		Comp = {
+			Paths = {
+				Map = {
+					["ResolveCaches:"] = "D:\\editing\\finished\\CacheClip\\f7548ec2-c1d6-4df1-be81-9e1a0f87ffb9\\fb148d77-0dd4-48c2-bb78-4bd44ed90224\\8ba51aa0-525e-4f77-9917-eb2ada7ac0d5\\Fusion",
+				},
+			},
+			LastFile = "C:\\Users\\HELIOS NEO 16\\Downloads\\ets  animtion  best off.psd",
+			Interactive = {
+				Proxy = {
+					Scale = 1,
+				},
+			},
+			FrameFormat = {
+				GuideRatio = 1.77777777777778,
+				DepthPreview = 3,
+				Rate = 25,
+				Width = 1080,
+				DepthFull = 3,
+				Height = 1920,
+				DepthInteractive = 3,
+			},
+			Unsorted = {
+				GlobalEnd = 59
+			},
+			Views = {
+				FullScreen = {
+					PickW = 1,
+					PickH = 1
+				},
+				View1 = {
+				},
+				Defaults = {
+					Viewer = {
+						Layer = "",
+					},
+					Guides = {
+						SafeImage = true,
+						Center = true,
+						SafeTitle = true,
+					},
+				},
+			},
+		}
+	},
+}

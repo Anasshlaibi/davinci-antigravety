@@ -1,0 +1,53 @@
+Input #0, mov,mp4,m4a,3gp,3g2,mj2, from 'beach-vlog/Anas-and-Hiba-Casablanca-Mini-Vlog.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    creation_time   : 2026-10-31T16:09:55.000000Z
+    encoder         : Blackmagic Design DaVinci Resolve Studio
+  Duration: 00:02:45.01, start: 0.000000, bitrate: 21714 kb/s
+  Stream #0:0[0x1](und): Video: h264 (Main) (avc1 / 0x31637661), yuv420p(tv, bt709, progressive), 1080x1920, 21392 kb/s, SAR 1:1 DAR 9:16, 25 fps, 25 tbr, 12800 tbn (default)
+      Metadata:
+        creation_time   : 2026-10-31T16:09:55.000000Z
+        handler_name    : VideoHandler
+        vendor_id       : [0][0][0][0]
+        encoder         : H.264
+        timecode        : 01:00:00:00
+  Stream #0:1[0x2](und): Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, stereo, fltp, 320 kb/s (default)
+      Metadata:
+        creation_time   : 2026-10-31T16:09:55.000000Z
+        handler_name    : SoundHandler
+        vendor_id       : [0][0][0][0]
+  Stream #0:2[0x3](eng): Data: none (tmcd / 0x64636D74) (default)
+      Metadata:
+        creation_time   : 2026-10-31T16:09:55.000000Z
+        handler_name    : TimeCodeHandler
+        timecode        : 01:00:00:00
+[Parsed_volumedetect_0 @ 0000020a58c38940] n_samples: 0
+Stream mapping:
+  Stream #0:1 -> #0:0 (aac (native) -> pcm_s16le (native))
+Press [q] to stop, [?] for help
+Output #0, null, to 'NUL':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf61.7.100
+  Stream #0:0(und): Audio: pcm_s16le, 48000 Hz, stereo, s16, 1536 kb/s (default)
+      Metadata:
+        creation_time   : 2026-10-31T16:09:55.000000Z
+        handler_name    : SoundHandler
+        vendor_id       : [0][0][0][0]
+        encoder         : Lavc61.19.101 pcm_s16le
+[Parsed_volumedetect_0 @ 0000020a573672c0] n_samples: 15841280
+[Parsed_volumedetect_0 @ 0000020a573672c0] mean_volume: -21.4 dB
+[Parsed_volumedetect_0 @ 0000020a573672c0] max_volume: -1.9 dB
+[Parsed_volumedetect_0 @ 0000020a573672c0] histogram_1db: 3
+[Parsed_volumedetect_0 @ 0000020a573672c0] histogram_2db: 78
+[Parsed_volumedetect_0 @ 0000020a573672c0] histogram_3db: 230
+[Parsed_volumedetect_0 @ 0000020a573672c0] histogram_4db: 806
+[Parsed_volumedetect_0 @ 0000020a573672c0] histogram_5db: 2085
+[Parsed_volumedetect_0 @ 0000020a573672c0] histogram_6db: 5546
+[Parsed_volumedetect_0 @ 0000020a573672c0] histogram_7db: 12761
+[out#0/null @ 0000020a58c3a300] video:0KiB audio:30940KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: unknown
+size=N/A time=00:02:45.01 bitrate=N/A speed= 686x    

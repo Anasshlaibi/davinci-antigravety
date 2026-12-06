@@ -1,0 +1,47 @@
+# Virtual environments & Python caches
+.venv*/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Node / JS
+node_modules/
+
+# Large media, renders, images & model weights
+*.mp4
+*.mov
+*.MOV
+*.mkv
+*.avi
+*.wav
+*.mp3
+*.m4a
+*.aac
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.gif
+*.psd
+*.onnx
+*.pt
+*.pth
+*.bin
+*.zip
+*.drp
+
+# Nested standalone git repositories (already hosted on GitHub separately)
+davinci-resolve-mcp/
+davinci-resolve-fusion-expressions/
+
+# Secrets & local environment files
+.env
+.env.*
+*credentials*.json
+*secret*
+
+# OS junk
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,172 @@
+Composition {
+	CurrentTime = 0,
+	RenderRange = { 0, 57 },
+	GlobalRange = { -69, 190 },
+	CurrentID = 10,
+	HiQ = true,
+	PlaybackUpdateMode = 0,
+	StereoMode = false,
+	Version = "DaVinci Resolve Studio 20.3.2.0009",
+	SavedOutputs = 1,
+	HeldTools = 0,
+	DisabledTools = 0,
+	LockedTools = 0,
+	AudioOffset = 0,
+	Resumable = true,
+	OutputClips = {
+	},
+	Tools = {
+		MediaIn1 = Loader {
+			ExtentSet = true,
+			CustomData = { MediaProps = {
+					MEDIA_AUDIO_TRACKS_DESC = {
+						{
+							MEDIA_AUDIO_BIT_DEPTH = 32,
+							MEDIA_AUDIO_FRAME_RATE = 25,
+							MEDIA_AUDIO_NUM_CHANNELS = 2,
+							MEDIA_AUDIO_SAMPLE_RATE = 48000,
+							MEDIA_AUDIO_START_TIME = 0,
+							MEDIA_AUDIO_TRACK_ID = "96f8ad77-df33-474c-8bc3-7bf90cc51d4d",
+							MEDIA_AUDIO_TRACK_NAME = "DJI_20261015134509_0157_D.MP4"
+						},
+						{
+							MEDIA_AUDIO_BIT_DEPTH = 32,
+							MEDIA_AUDIO_FRAME_RATE = 25,
+							MEDIA_AUDIO_NUM_CHANNELS = 2,
+							MEDIA_AUDIO_SAMPLE_RATE = 48000,
+							MEDIA_AUDIO_START_TIME = 0,
+							MEDIA_AUDIO_TRACK_ID = "Timeline Audio",
+							MEDIA_AUDIO_TRACK_NAME = "Timeline Audio [Secret Meeting - White Friday Reveal - Vertical]"
+						}
+					},
+					MEDIA_AUDIO_TRACKS_NUM = 2,
+					MEDIA_FORMAT_TYPE = "QuickTime",
+					MEDIA_HAS_AUDIO = true,
+					MEDIA_HEIGHT = 3072,
+					MEDIA_IS_SOURCE_RES = true,
+					MEDIA_MARK_IN = 0,
+					MEDIA_MARK_OUT = 57,
+					MEDIA_NAME = "DJI_20261015134509_0157_D.MP4",
+					MEDIA_NUM_FRAMES = 260,
+					MEDIA_NUM_LAYERS = 1,
+					MEDIA_PAR = 1,
+					MEDIA_PATH = "D:\\editing\\reels\\DJI_20261015134509_0157_D.MP4",
+					MEDIA_SRC_FRAME_RATE = 59.9400599400599,
+					MEDIA_START_FRAME = -69,
+					MEDIA_WIDTH = 1728
+				}, },
+			Inputs = {
+				GlobalIn = Input { Value = -69, },
+				GlobalOut = Input { Value = 190, },
+				AudioTrack = Input { Value = FuID { "Timeline Audio" }, },
+				Layer = Input { Value = "0", },
+				ClipTimeStart = Input { Value = -69, },
+				ClipTimeEnd = Input { Value = 190, },
+				["Gamut.SLogVersion"] = Input { Value = FuID { "SLog2" }, },
+				DeepOutputMode = Input {
+					Value = 0,
+					Disabled = true,
+				},
+			},
+			Version = 1,
+			Clips = {
+				Clip {
+					ID = "Clip1",
+					Multiframe = true,
+					Filename = "D:\\editing\\reels\\DJI_20261015134509_0157_D.MP4",
+					Length = 260,
+					LengthSetManually = true,
+					GlobalStart = -69,
+					GlobalEnd = 190,
+					TrimIn = -69,
+					TrimOut = 190,
+				}
+			}
+		},
+		MediaOut1 = Saver {
+			Inputs = {
+				Index = Input { Value = "0", },
+				Input = Input {
+					SourceOp = "MediaIn1",
+					Source = "Output",
+				}
+			},
+		},
+		GreyishLook = ColorCorrector {
+			Inputs = {
+				WheelSaturation1 = Input { Expression = "iif(time<135,1,0.32)", },
+				Saturation1 = Input { Expression = "iif(time<135,1,0.32)", },
+				ColorRanges = Input {
+					Value = ColorCurves {
+						Curves = {
+							{
+								Points = {
+									{ 0, 1 },
+									{ 0.4, 0.2 },
+									{ 0.6, 0 },
+									{ 1, 0 }
+								}
+							},
+							{
+								Points = {
+									{ 0, 0 },
+									{ 0.4, 0 },
+									{ 0.6, 0.2 },
+									{ 1, 1 }
+								}
+							}
+						}
+					},
+				},
+				HistogramIgnoreTransparent = Input { Value = 1, },
+				Input = Input {
+					SourceOp = "MediaIn1",
+					Source = "Output",
+				}
+			},
+		}
+	},
+	Frames = {
+	},
+	Prefs = {
+		Comp = {
+			Interactive = {
+				Proxy = {
+					Scale = 1,
+				},
+			},
+			Views = {
+				Defaults = {
+					Viewer = {
+						Layer = "",
+					},
+					Guides = {
+						SafeTitle = true,
+						SafeImage = true,
+						Center = true,
+					},
+				},
+				FullScreen = { PickW = 1, PickH = 1 }
+			},
+			Paths = {
+				Map = {
+					["ResolveCaches:"] = "D:\\editing\\finished\\CacheClip\\312bc900-4157-417c-a70b-e50ed059d0cd\\b540dc9a-7656-4294-940f-164dab8e3010\\22f6d937-dd63-4829-bb9a-cbed7e3f4174\\Fusion",
+				},
+			},
+			FrameFormat = {
+				Width = 1728,
+				Height = 3072,
+				Rate = 59.9400599400599,
+				GuideRatio = 1.77777777777778,
+				DepthFull = 3,
+				DepthPreview = 3,
+				DepthInteractive = 3,
+			},
+			LastFile = "C:\\Users\\HELIOS NEO 16\\Downloads\\ets  animtion  best off.psd",
+			Unsorted = {
+				GlobalStart = 4294967227,
+				GlobalEnd = 190
+			},
+		}
+	},
+}
