@@ -9,6 +9,9 @@ __pycache__/
 # Node / JS
 node_modules/
 
+# Project runtime logs
+projects/*/logs/
+
 # Archived client projects & heavy JSON data dumps
 archive/
 **/source-inspect.json

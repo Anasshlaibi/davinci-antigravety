@@ -256,3 +256,45 @@ def test_item4_apply_to_live_item_validation_types_targeting_and_import(tmp_path
     assert res_y["success"] is True
     assert res_y["updated_count"] >= 1
     assert any(t.inputs.get("Center") == {1: 0.25, 2: 0.42} for t in outro_tools.values())
+
+
+def test_item5_job_cap_and_worker_logging(tmp_path: Path):
+    import time
+    from app import server
+    from core.project_logger import ProjectLogger
+
+    logger = ProjectLogger(tmp_path)
+    with server._JOBS_LOCK:
+        server._JOBS.clear()
+
+    # Submit 205 tiny jobs -> _JOBS must be capped at 200
+    last_job_id = None
+    for i in range(205):
+        j = server._submit_job("noop", lambda idx=i: {"i": idx})
+        last_job_id = j["job_id"]
+
+    # Wait briefly for last job
+    for _ in range(50):
+        with server._JOBS_LOCK:
+            if server._JOBS.get(last_job_id, {}).get("status") == "completed":
+                break
+        time.sleep(0.02)
+
+    with server._JOBS_LOCK:
+        assert len(server._JOBS) <= server.MAX_JOBS == 200
+
+    # Verify completed and failed job logging
+    j_ok = server._submit_job("test_ok", lambda: {"ok": True}, project_logger=logger)
+    j_fail = server._submit_job("test_fail", lambda: (_ for _ in ()).throw(RuntimeError("boom")), project_logger=logger)
+    for _ in range(50):
+        with server._JOBS_LOCK:
+            s1 = server._JOBS.get(j_ok["job_id"], {}).get("status")
+            s2 = server._JOBS.get(j_fail["job_id"], {}).get("status")
+            if s1 == "completed" and s2 == "failed":
+                break
+        time.sleep(0.02)
+
+    logs = logger.read_recent(limit=10)
+    statuses = {(e["job_id"], e["status"]) for e in logs}
+    assert (j_ok["job_id"], "completed") in statuses
+    assert (j_fail["job_id"], "failed") in statuses

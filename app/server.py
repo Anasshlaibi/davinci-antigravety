@@ -56,6 +56,7 @@ audio_engine = AudioEngine()
 _JOB_EXECUTOR = ThreadPoolExecutor(max_workers=1, thread_name_prefix="resolve-worker")
 _JOBS_LOCK = threading.Lock()
 _JOBS: dict[str, dict[str, Any]] = {}
+MAX_JOBS = 200
 
 
 def _safe_slug(name: str) -> str:
@@ -191,7 +192,12 @@ def _run_execute_pipeline(req: ExecuteReq, proj_slug: str) -> dict[str, Any]:
     return results
 
 
-def _submit_job(job_type: str, fn: Any, *args: Any) -> dict[str, Any]:
+def _submit_job(
+    job_type: str,
+    fn: Any,
+    *args: Any,
+    project_logger: ProjectLogger | None = None,
+) -> dict[str, Any]:
     job_id = uuid.uuid4().hex[:12]
     record: dict[str, Any] = {
         "job_id": job_id,
@@ -202,6 +208,9 @@ def _submit_job(job_type: str, fn: Any, *args: Any) -> dict[str, Any]:
         "error": None,
     }
     with _JOBS_LOCK:
+        while len(_JOBS) >= MAX_JOBS:
+            oldest = next(iter(_JOBS))
+            del _JOBS[oldest]
         _JOBS[job_id] = record
 
     def _worker() -> None:
@@ -212,10 +221,16 @@ def _submit_job(job_type: str, fn: Any, *args: Any) -> dict[str, Any]:
             with _JOBS_LOCK:
                 _JOBS[job_id]["status"] = "completed"
                 _JOBS[job_id]["result"] = res
+            if project_logger is not None:
+                project_logger.log(job_type, status="completed", job_id=job_id, details={"sync": False})
         except Exception as exc:
             with _JOBS_LOCK:
                 _JOBS[job_id]["status"] = "failed"
                 _JOBS[job_id]["error"] = str(exc)
+            if project_logger is not None:
+                project_logger.log(
+                    job_type, status="failed", job_id=job_id, details={"error": str(exc), "sync": False}
+                )
 
     _JOB_EXECUTOR.submit(_worker)
     return {"job_id": job_id, "status": "queued"}
@@ -371,7 +386,7 @@ def execute_in_resolve(req: ExecuteReq, sync: bool = False) -> dict[str, Any]:
         except Exception as exc:
             logger.log("resolve_execute", status="failed", details={"error": str(exc), "sync": True})
             raise HTTPException(status_code=400, detail=str(exc)) from exc
-    job = _submit_job("resolve_execute", _run_execute_pipeline, req, proj_slug)
+    job = _submit_job("resolve_execute", _run_execute_pipeline, req, proj_slug, project_logger=logger)
     logger.log("resolve_execute", status="queued", job_id=job.get("job_id"), details={"sync": False})
     return job
 
