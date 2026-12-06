@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from core.timeline_builder import TimelineBuilder, compute_plan_hash
 from tests.test_phase1 import FakeClip, make_fake_bridge
 
@@ -101,3 +103,43 @@ def test_item2_rebuild_deletes_only_own_marker_and_scoped_backup():
     assert len(deleted_custom) == 1
     assert deleted_custom[0].startswith("plan_hash:")
     assert 120 in tl.markers  # user's Cyan marker preserved!
+
+
+def test_item3_beat_detector_runs_before_run_locked(tmp_path: Path):
+    from unittest.mock import patch
+    from core.beat_detect import BeatDetector
+
+    wav = tmp_path / "beat.wav"
+    wav.write_bytes(b"RIFF")
+    clips = [FakeClip("A.mp4", "u1", ctype="Video", fps="24.0")]
+    bridge, proj = make_fake_bridge(clips)
+
+    events: list[str] = []
+    orig_run_locked = bridge.run_locked
+
+    def _spy_run_locked(fn, *args, **kwargs):
+        events.append("run_locked_enter")
+        return orig_run_locked(fn, *args, **kwargs)
+
+    def _spy_detect_beats(path):
+        events.append("detect_beats")
+        return {"beats_sec": [0.5, 1.0], "bpm": 120.0}
+
+    bridge.run_locked = _spy_run_locked
+    builder = TimelineBuilder(bridge)
+
+    with patch.object(BeatDetector, "detect_beats", side_effect=_spy_detect_beats):
+        res = builder.build_from_plan(
+            {
+                "timeline_name": "Beat_TL",
+                "snap_to_beat": True,
+                "music_path": str(wav),
+                "shots": [{"clip_name": "A.mp4", "source_start": 0, "source_end": 10}],
+            },
+            backup_first=False,
+        )
+
+    assert res["success"] is True
+    assert events[0] == "detect_beats"
+    assert "run_locked_enter" in events
+    assert events.index("detect_beats") < events.index("run_locked_enter")

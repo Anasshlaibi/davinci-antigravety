@@ -124,6 +124,13 @@ class TimelineBuilder:
         plan_hash = compute_plan_hash(plan)
         rebuild = bool(plan.get("rebuild", False))
 
+        # Run heavy audio beat analysis BEFORE acquiring bridge.run_locked
+        beat_info = None
+        if plan.get("snap_to_beat") and plan.get("music_path"):
+            mpath = Path(str(plan["music_path"]))
+            if mpath.exists():
+                beat_info = BeatDetector.detect_beats(mpath)
+
         def _execute() -> dict[str, Any]:
             pm, proj, active_tl = self.bridge.get_project_and_timeline()
             mp = proj.GetMediaPool()
@@ -204,18 +211,13 @@ class TimelineBuilder:
                     })
                     rec_cursor += rec_frames
 
-            beat_info = None
-            if plan.get("snap_to_beat") and plan.get("music_path"):
-                mpath = Path(str(plan["music_path"]))
-                if mpath.exists():
-                    beat_info = BeatDetector.detect_beats(mpath)
-                    if beat_info.get("beats_sec"):
-                        shots = BeatDetector.snap_shots_to_beats(
-                            shots,
-                            beat_info["beats_sec"],
-                            tl_fps=tl_fps,
-                            tl_start_frame=int(tl.GetStartFrame() or 0),
-                        )
+            if beat_info and beat_info.get("beats_sec"):
+                shots = BeatDetector.snap_shots_to_beats(
+                    shots,
+                    beat_info["beats_sec"],
+                    tl_fps=tl_fps,
+                    tl_start_frame=int(tl.GetStartFrame() or 0),
+                )
 
             append_specs: list[dict[str, Any]] = []
             prop_overrides: list[dict[str, float]] = []
