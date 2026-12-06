@@ -7,7 +7,6 @@ from typing import Any
 
 from .resolve_bridge import ResolveBridge
 
-
 TEMPLATES_DRX_DIR = Path(__file__).resolve().parent.parent / "templates" / "drx"
 
 RENDER_PRESETS: dict[str, dict[str, Any]] = {

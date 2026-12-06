@@ -18,7 +18,16 @@ dependencies = [
 [project.optional-dependencies]
 asr = ["faster-whisper>=1.0.0"]
 audio = ["librosa>=0.10.0"]
-dev = ["pytest>=8.0.0", "httpx>=0.27.0"]
+dev = ["pytest>=8.0.0", "httpx>=0.27.0", "ruff>=0.8.0"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 120
+src = ["core", "app", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+ignore = ["E501"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

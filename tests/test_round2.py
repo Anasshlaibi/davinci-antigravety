@@ -107,6 +107,7 @@ def test_item2_rebuild_deletes_only_own_marker_and_scoped_backup():
 
 def test_item3_beat_detector_runs_before_run_locked(tmp_path: Path):
     from unittest.mock import patch
+
     from core.beat_detect import BeatDetector
 
     wav = tmp_path / "beat.wav"
@@ -260,6 +261,7 @@ def test_item4_apply_to_live_item_validation_types_targeting_and_import(tmp_path
 
 def test_item5_job_cap_and_worker_logging(tmp_path: Path):
     import time
+
     from app import server
     from core.project_logger import ProjectLogger
 
@@ -303,6 +305,7 @@ def test_item5_job_cap_and_worker_logging(tmp_path: Path):
 def test_item6_subtitles_logical_unicode_alignment_transcript_env_and_resolve_landing(tmp_path: Path, monkeypatch):
     import json
     from unittest.mock import patch
+
     from core.subtitles import SubtitleEngine, shape_rtl_text
     from tests.test_phase2 import _enable_import_and_tracks
 
@@ -404,6 +407,7 @@ def test_item7_two_pass_loudnorm_mix_import_and_sfx_pipeline(tmp_path: Path):
 
 def test_item8_honest_heuristics_naming_and_docs_alignment():
     from pathlib import Path
+
     from core.style_learner import StyleLearner
 
     assert hasattr(StyleLearner, "score_media_heuristics")
@@ -414,3 +418,11 @@ def test_item8_honest_heuristics_naming_and_docs_alignment():
     assert "enable_dl_scoring" not in readme
     assert "score_media_heuristics" in readme
     assert "import_audio_to_resolve" in readme
+
+
+def test_item9_ruff_config_and_ci():
+    root = Path(__file__).resolve().parent.parent
+    pyproj = (root / "pyproject.toml").read_text(encoding="utf-8")
+    ci = (root / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    assert "[tool.ruff]" in pyproj
+    assert "ruff check" in ci

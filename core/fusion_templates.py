@@ -9,7 +9,6 @@ from typing import Any
 
 from .resolve_bridge import ResolveBridge
 
-
 TEMPLATES_COMP_DIR = Path(__file__).resolve().parent.parent / "templates" / "comp"
 
 

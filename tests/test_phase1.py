@@ -2,17 +2,14 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from fastapi.testclient import TestClient
-
 from core.fusion_templates import FusionTemplateEngine
 from core.resolve_bridge import ResolveBridge, _candidate_resolve_paths
 from core.timeline_builder import TimelineBuilder
-
+from fastapi.testclient import TestClient
 
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATES_COMP = ROOT / "templates" / "comp"

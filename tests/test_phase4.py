@@ -5,13 +5,12 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from fastapi.testclient import TestClient
-from pydantic import ValidationError
-
 from app.server import PROJECTS_DIR, app
 from core.project_logger import ProjectLogger
 from core.schemas import EditPlanSchema
 from core.timeline_builder import TimelineBuilder
+from fastapi.testclient import TestClient
+from pydantic import ValidationError
 from tests.test_phase1 import make_fake_bridge
 
 

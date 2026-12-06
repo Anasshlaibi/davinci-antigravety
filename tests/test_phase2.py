@@ -7,7 +7,6 @@ from pathlib import Path
 from unittest.mock import patch
 
 import numpy as np
-
 from core.audio_engine import AudioEngine
 from core.beat_detect import BeatDetector
 from core.subtitles import SubtitleEngine, shape_rtl_text

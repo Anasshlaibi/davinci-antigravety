@@ -7,7 +7,6 @@ import wave
 from pathlib import Path
 
 import numpy as np
-
 from core.style_learner import StyleLearner
 from tests.test_phase1 import make_fake_bridge
 

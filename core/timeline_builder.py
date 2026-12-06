@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import re
 from pathlib import Path
 from typing import Any
 
@@ -12,7 +11,6 @@ from .beat_detect import BeatDetector
 from .resolve_bridge import ResolveBridge
 from .schemas import EditPlanSchema
 from .subtitles import SubtitleEngine
-
 
 PLATFORM_PRESETS: dict[str, dict[str, Any]] = {
     "instagram_reel": {"label": "Instagram Reel (9:16)", "width": 1080, "height": 1920, "fps": 50.0},

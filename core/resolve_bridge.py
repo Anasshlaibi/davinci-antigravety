@@ -11,7 +11,6 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable, TypeVar
 
-
 T = TypeVar("T")
 
 

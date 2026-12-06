@@ -15,7 +15,6 @@ from typing import Any
 from .beat_detect import BeatDetector
 from .resolve_bridge import ResolveBridge
 
-
 ROOT_DIR = Path(__file__).resolve().parent.parent
 CLIENTS_DIR = ROOT_DIR / "clients"
 MAX_HISTORY_SAMPLES = 50

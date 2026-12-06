@@ -13,7 +13,6 @@ from typing import Any
 
 from .resolve_bridge import ResolveBridge
 
-
 ROOT_DIR = Path(__file__).resolve().parent.parent
 _VENV_BIN = Path("Scripts/python.exe") if os.name == "nt" else Path("bin/python")
 DEFAULT_ASR_VENV_PY = ROOT_DIR / ".venv-iris-asr" / _VENV_BIN
