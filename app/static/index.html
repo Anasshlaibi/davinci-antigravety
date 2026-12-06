@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DaVinci Antigravity Control Panel</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="bridge-bar">
+    <div class="brand">
+      <span class="dot" id="resolve-dot"></span>
+      <strong>DaVinci Antigravity</strong>
+      <span class="badge" id="resolve-status">Checking Resolve...</span>
+    </div>
+
+    <div class="client-bar">
+      <label for="client-select">Client Brand:</label>
+      <select id="client-select"></select>
+      <button class="btn btn-secondary" id="btn-new-client">+ New Client Brand</button>
+    </div>
+
+    <div class="bridge-meta">
+      <span>Project: <strong id="live-project">—</strong></span>
+      <span>Timeline: <strong id="live-timeline">—</strong></span>
+      <span>Format: <strong id="live-format">—</strong></span>
+    </div>
+
+    <div class="bridge-actions">
+      <button class="btn btn-secondary" id="btn-refresh">Refresh</button>
+      <button class="btn btn-accent-outline" id="btn-learn-style">Learn Style from Active Timeline</button>
+      <button class="btn btn-warning" id="btn-backup">Backup Active Timeline</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="sidebar">
+      <h3>Project Workspace</h3>
+      <div class="new-proj-row">
+        <input type="text" id="new-project-name" placeholder="client-name (e.g. iris-reel-06)" />
+        <button class="btn btn-primary" id="btn-create-project">Create</button>
+      </div>
+      <label class="field-label" for="project-select">Active Workspace (`projects/`)</label>
+      <select id="project-select"></select>
+      <button class="btn btn-secondary full-w" id="btn-save-plan">Save Workspace JSON</button>
+
+      <div class="sidebar-section" id="client-card">
+        <h4>Active Brand DNA</h4>
+        <div id="client-summary" class="client-summary">Select a client brand to auto-load defaults.</div>
+      </div>
+
+      <div class="sidebar-section">
+        <h4>Execution Steps</h4>
+        <label class="check"><input type="checkbox" id="chk-assembly" checked /> Run Timeline Assembly</label>
+        <label class="check"><input type="checkbox" id="chk-fusion" /> Inject Fusion GFX</label>
+        <label class="check"><input type="checkbox" id="chk-grade" /> Apply .drx PowerGrade</label>
+        <label class="check"><input type="checkbox" id="chk-render" /> Queue Render</label>
+        <label class="check"><input type="checkbox" id="chk-start-render" /> Start Render Immediately</label>
+      </div>
+    </aside>
+
+    <section class="panel">
+      <nav class="tabs">
+        <button class="tab active" data-tab="tab-assembly">1. Brief &amp; Assembly</button>
+        <button class="tab" data-tab="tab-gfx">2. Graphics &amp; Subtitles</button>
+        <button class="tab" data-tab="tab-color">3. Color &amp; Export</button>
+        <button class="tab" data-tab="tab-batch">4. Batch Revision Box</button>
+      </nav>
+
+      <!-- Tab 1 -->
+      <div class="tab-content active" id="tab-assembly">
+        <div class="grid-2">
+          <div class="field">
+            <label for="platform">Platform Preset</label>
+            <select id="platform"></select>
+          </div>
+          <div class="field">
+            <label for="target_bin">Target Media Pool Bin</label>
+            <select id="target_bin"></select>
+          </div>
+          <div class="field">
+            <label for="timeline_name">Target Timeline Name</label>
+            <input type="text" id="timeline_name" placeholder="e.g. Reel_06_RoughCut" />
+          </div>
+          <div class="field">
+            <label for="pacing">Pacing Preset</label>
+            <select id="pacing"></select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="script_text">Script / Voiceover / Beat Sheet</label>
+          <textarea id="script_text" rows="8" placeholder="Paste voiceover, Darija/French script, or beat-synced cut notes here..."></textarea>
+        </div>
+      </div>
+
+      <!-- Tab 2 -->
+      <div class="tab-content" id="tab-gfx">
+        <div class="grid-2">
+          <div class="field">
+            <label for="fusion_template">Fusion `.comp` Template (`templates/comp/`)</label>
+            <select id="fusion_template"></select>
+          </div>
+          <div class="field">
+            <label for="subtitle_language">Subtitle Language</label>
+            <select id="subtitle_language">
+              <option value="Darija">Darija</option>
+              <option value="Arabic">Arabic</option>
+              <option value="French">French</option>
+              <option value="English">English</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="subtitle_style">Subtitle Style</label>
+            <select id="subtitle_style">
+              <option value="Bold Pop">Bold Pop (Word-by-Word)</option>
+              <option value="Clean Glass">Clean Glass Pill</option>
+              <option value="Minimal">Minimal Cinema</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="font">Font Family</label>
+            <input type="text" id="font" value="Kufam" placeholder="Kufam, Bahnschrift, Montserrat..." />
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="title_text">Title / Hook Text</label>
+            <input type="text" id="title_text" placeholder="Main hook or headline text" />
+          </div>
+          <div class="field">
+            <label for="color_hex">Brand Accent Color</label>
+            <input type="color" id="color_hex" value="#FF8A16" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 3 -->
+      <div class="tab-content" id="tab-color">
+        <div class="grid-2">
+          <div class="field">
+            <label for="drx_grade">`.drx` PowerGrade (`templates/drx/`)</label>
+            <select id="drx_grade"></select>
+          </div>
+          <div class="field">
+            <label for="render_preset">Render Preset</label>
+            <select id="render_preset"></select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="render_name">Export Filename</label>
+          <input type="text" id="render_name" placeholder="client_reel_final" />
+        </div>
+      </div>
+
+      <!-- Tab 4 -->
+      <div class="tab-content" id="tab-batch">
+        <div class="field">
+          <label for="revision_notes">Batch Revision Notes (All changes in one pass)</label>
+          <textarea id="revision_notes" rows="4" placeholder="- Trim hook by 0.4s&#10;- Swap subtitle style to Darija Bold Pop&#10;- Apply Creamy-Daylight.drx"></textarea>
+        </div>
+        <div class="field">
+          <label for="json_preview">Compiled `edit-plan.json`</label>
+          <textarea id="json_preview" rows="8" readonly></textarea>
+        </div>
+        <div class="action-row">
+          <button class="btn btn-secondary" id="btn-copy-prompt">Copy Lean Prompt for Agent</button>
+          <button class="btn btn-primary" id="btn-execute">Execute Direct in Resolve</button>
+        </div>
+      </div>
+
+      <div class="log-box">
+        <div class="log-header">Output Log</div>
+        <pre id="output-log">Ready.</pre>
+      </div>
+    </section>
+  </main>
+
+  <!-- New Client Brand Modal -->
+  <div class="modal-backdrop" id="client-modal" hidden>
+    <div class="modal">
+      <h3>New Client Brand Profile</h3>
+      <div class="field">
+        <label for="modal-client-name">Client Name</label>
+        <input type="text" id="modal-client-name" placeholder="e.g. Nike Morocco" />
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="modal-client-font">Primary Font</label>
+          <input type="text" id="modal-client-font" value="Kufam" />
+        </div>
+        <div class="field">
+          <label for="modal-client-color">Brand Primary Color</label>
+          <input type="color" id="modal-client-color" value="#FF8A16" />
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="modal-client-platform">Default Platform</label>
+          <select id="modal-client-platform">
+            <option value="instagram_reel">Instagram Reel (9:16)</option>
+            <option value="youtube_16_9">YouTube (16:9)</option>
+            <option value="corporate_16_9">Corporate (16:9)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="modal-client-lang">Default Language</label>
+          <select id="modal-client-lang">
+            <option value="Darija">Darija</option>
+            <option value="Arabic">Arabic</option>
+            <option value="French">French</option>
+            <option value="English">English</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="modal-client-drx">Default `.drx` PowerGrade</label>
+        <select id="modal-client-drx"></select>
+      </div>
+      <div class="action-row">
+        <button class="btn btn-secondary" id="btn-modal-cancel">Cancel</button>
+        <button class="btn btn-primary" id="btn-modal-save">Create Brand</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

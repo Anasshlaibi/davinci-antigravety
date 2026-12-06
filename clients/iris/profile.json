@@ -1,0 +1,39 @@
+{
+  "client_id": "iris",
+  "client_name": "IRIS.MA (L'Expert Tech)",
+  "brand_colors": {
+    "primary": "#FF8A16",
+    "secondary": "#FFB044",
+    "surface": "#181A20",
+    "text": "#FFFDF8"
+  },
+  "primary_font": "Bahnschrift",
+  "secondary_font": "Kufam",
+  "default_drx": "nraw_norbagama_10node_tree.drx",
+  "default_comp_templates": {
+    "intro": "Iris-Black-Friday-Editable.comp",
+    "lower_third": "IRIS-Sign-Flight-Editable.comp",
+    "subtitle_style": "Bold Pop",
+    "outro": "Iris-Logo-Pop-Outro.comp"
+  },
+  "target_aspect_ratio": "9:16",
+  "platform": "instagram_reel",
+  "render_preset": "reel_1080x1920_h264",
+  "subtitle_language": "Darija",
+  "pacing_rules": {
+    "preset": "fast_reel",
+    "avg_cut_sec": 1.85,
+    "cuts_per_minute": 32.0,
+    "hook_style": "Immediate spoken hook + word-by-word Darija/French captions + pop SFX",
+    "sfx_intensity": "high"
+  },
+  "learned_preferences": [
+    "Keep presenter face and hair 100% clear; place graphics cleanly in upper headroom or lower third.",
+    "Use fast word-by-word captions (~20ms reaction) instead of full-sentence static blocks.",
+    "Never invent unstated promo prices, discounts, or dates.",
+    "End with sleek minimalist iris.ma dark outro + ducked funk/pop BGM."
+  ],
+  "learned_stats": {
+    "samples_analyzed": 0
+  }
+}

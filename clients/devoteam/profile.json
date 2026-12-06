@@ -1,0 +1,38 @@
+{
+  "client_id": "devoteam",
+  "client_name": "Devoteam (Corporate B2B)",
+  "brand_colors": {
+    "primary": "#0F2342",
+    "secondary": "#E63946",
+    "surface": "#141B2D",
+    "text": "#FFFFFF"
+  },
+  "primary_font": "Montserrat",
+  "secondary_font": "Inter",
+  "default_drx": "Commercial-Final.drx",
+  "default_comp_templates": {
+    "intro": "Lead-With-Impact-navy.comp",
+    "lower_third": "Career-Managers-Morning.comp",
+    "subtitle_style": "Minimal",
+    "outro": "Devoteam-Thank-You-Outro.comp"
+  },
+  "target_aspect_ratio": "16:9",
+  "platform": "corporate_16_9",
+  "render_preset": "youtube_1920x1080_h264",
+  "subtitle_language": "English",
+  "pacing_rules": {
+    "preset": "balanced",
+    "avg_cut_sec": 3.2,
+    "cuts_per_minute": 18.8,
+    "hook_style": "Clean navy corporate chapter card + smooth fade transitions",
+    "sfx_intensity": "low"
+  },
+  "learned_preferences": [
+    "Use editable Fusion chapter overlays on V2 that animate in cleanly across multi-shot chapters.",
+    "Exclude raw camera room audio during montage; use clean BGM with 4s ending fade.",
+    "Preserve original picture grade unless explicitly asked to re-grade."
+  ],
+  "learned_stats": {
+    "samples_analyzed": 0
+  }
+}

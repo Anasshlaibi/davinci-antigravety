@@ -8,6 +8,14 @@ __pycache__/
 # Node / JS
 node_modules/
 
+# Archived client projects & heavy JSON data dumps
+archive/
+**/source-inspect.json
+**/reference-tutorial.json
+**/beats.json
+**/samples.json
+**/snapshot.json
+
 # Large media, renders, images & model weights
 *.mp4
 *.mov

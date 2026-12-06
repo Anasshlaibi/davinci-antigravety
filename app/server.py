@@ -1,0 +1,282 @@
+"""Local DaVinci Resolve Control Panel (FastAPI backend)."""
+
+from __future__ import annotations
+
+import json
+import re
+import sys
+from pathlib import Path
+from typing import Any
+
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from core import (  # noqa: E402
+    FusionTemplateEngine,
+    GradeAndRenderEngine,
+    PACING_PRESETS,
+    PLATFORM_PRESETS,
+    RENDER_PRESETS,
+    ResolveBridge,
+    StyleLearner,
+    TimelineBuilder,
+)
+
+PROJECTS_DIR = ROOT_DIR / "projects"
+STATIC_DIR = Path(__file__).resolve().parent / "static"
+
+PROJECTS_DIR.mkdir(parents=True, exist_ok=True)
+
+app = FastAPI(title="DaVinci Antigravity Control Panel", version="2.0.0")
+app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
+bridge = ResolveBridge()
+timeline_builder = TimelineBuilder(bridge)
+fusion_engine = FusionTemplateEngine()
+grade_engine = GradeAndRenderEngine()
+style_learner = StyleLearner(bridge)
+
+
+def _safe_slug(name: str) -> str:
+    slug = re.sub(r"[^a-zA-Z0-9_-]+", "-", name.strip()).strip("-").lower()
+    if not slug:
+        raise HTTPException(status_code=400, detail="Name must contain letters or numbers.")
+    return slug
+
+
+def _default_project_config(name: str) -> dict[str, Any]:
+    return {
+        "name": name,
+        "client_id": "",
+        "platform": "instagram_reel",
+        "target_bin": "Master",
+        "timeline_name": f"{name}_edit",
+        "pacing": "fast_reel",
+        "script_text": "",
+        "fusion_template": "",
+        "subtitle_language": "Darija",
+        "subtitle_style": "Bold Pop",
+        "title_text": "",
+        "font": "Kufam",
+        "color_hex": "#FF8A16",
+        "drx_grade": "",
+        "render_preset": "reel_1080x1920_h264",
+        "render_name": f"{name}_final",
+        "revision_notes": "",
+        "shots": [],
+    }
+
+
+class ProjectCreateReq(BaseModel):
+    name: str
+    client_id: str | None = None
+
+
+class ClientCreateReq(BaseModel):
+    client_name: str
+    primary_color: str = "#FF8A16"
+    primary_font: str = "Kufam"
+    default_drx: str = ""
+    platform: str = "instagram_reel"
+    subtitle_language: str = "Darija"
+
+
+class ExecuteReq(BaseModel):
+    project_name: str | None = None
+    run_assembly: bool = True
+    run_fusion: bool = False
+    run_grade: bool = False
+    run_render: bool = False
+    start_render: bool = False
+    backup_first: bool = True
+    config: dict[str, Any]
+
+
+@app.get("/")
+def serve_index() -> FileResponse:
+    return FileResponse(str(STATIC_DIR / "index.html"))
+
+
+@app.get("/api/state")
+def get_state() -> dict[str, Any]:
+    projects = [
+        p.name for p in sorted(PROJECTS_DIR.iterdir(), key=lambda x: x.name.lower()) if p.is_dir()
+    ]
+    return {
+        "resolve": bridge.get_live_state(),
+        "projects": projects,
+        "clients": style_learner.list_clients(),
+        "comp_templates": fusion_engine.list_templates(),
+        "drx_grades": grade_engine.list_drx_grades(),
+        "presets": {
+            "platforms": PLATFORM_PRESETS,
+            "pacing": PACING_PRESETS,
+            "renders": RENDER_PRESETS,
+        },
+    }
+
+
+@app.get("/api/clients")
+def list_clients() -> dict[str, Any]:
+    return {"clients": style_learner.list_clients()}
+
+
+@app.post("/api/clients")
+def create_client(req: ClientCreateReq) -> dict[str, Any]:
+    try:
+        profile = style_learner.create_profile(
+            req.client_name,
+            overrides={
+                "brand_colors": {
+                    "primary": req.primary_color,
+                    "secondary": "#1F2430",
+                    "surface": "#171A23",
+                    "text": "#FFFFFF",
+                },
+                "primary_font": req.primary_font,
+                "default_drx": req.default_drx,
+                "platform": req.platform,
+                "target_aspect_ratio": "9:16" if req.platform == "instagram_reel" else "16:9",
+                "render_preset": "reel_1080x1920_h264" if req.platform == "instagram_reel" else "youtube_1920x1080_h264",
+                "subtitle_language": req.subtitle_language,
+            },
+        )
+        return {"success": True, "profile": profile}
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/api/clients/{client_id}")
+def get_client(client_id: str) -> dict[str, Any]:
+    try:
+        return {"profile": style_learner.get_profile(client_id)}
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.post("/api/clients/{client_id}/learn")
+def learn_from_active_timeline(client_id: str) -> dict[str, Any]:
+    try:
+        metrics = style_learner.analyze_active_timeline()
+        updated = style_learner.merge_into_profile(client_id, metrics)
+        return {"success": True, "metrics": metrics, "profile": updated}
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/projects")
+def create_project(req: ProjectCreateReq) -> dict[str, Any]:
+    slug = _safe_slug(req.name)
+    proj_dir = PROJECTS_DIR / slug
+    proj_dir.mkdir(parents=True, exist_ok=True)
+    plan_path = proj_dir / "edit-plan.json"
+    if not plan_path.exists():
+        cfg = _default_project_config(slug)
+        if req.client_id:
+            cfg["client_id"] = req.client_id
+        plan_path.write_text(json.dumps(cfg, indent=2, ensure_ascii=False), encoding="utf-8")
+    else:
+        cfg = json.loads(plan_path.read_text(encoding="utf-8"))
+    return {"name": slug, "path": str(proj_dir), "config": cfg}
+
+
+@app.get("/api/projects/{name}")
+def get_project(name: str) -> dict[str, Any]:
+    slug = _safe_slug(name)
+    plan_path = PROJECTS_DIR / slug / "edit-plan.json"
+    if not plan_path.exists():
+        raise HTTPException(status_code=404, detail=f"Project '{slug}' not found.")
+    return {"name": slug, "config": json.loads(plan_path.read_text(encoding="utf-8"))}
+
+
+@app.put("/api/projects/{name}")
+def save_project(name: str, config: dict[str, Any]) -> dict[str, Any]:
+    slug = _safe_slug(name)
+    proj_dir = PROJECTS_DIR / slug
+    proj_dir.mkdir(parents=True, exist_ok=True)
+    plan_path = proj_dir / "edit-plan.json"
+    plan_path.write_text(json.dumps(config, indent=2, ensure_ascii=False), encoding="utf-8")
+    return {"saved": True, "path": str(plan_path)}
+
+
+@app.post("/api/resolve/backup")
+def backup_timeline() -> dict[str, Any]:
+    try:
+        return bridge.backup_active_timeline()
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/resolve/execute")
+def execute_in_resolve(req: ExecuteReq) -> dict[str, Any]:
+    cfg = req.config
+    proj_slug = _safe_slug(req.project_name or cfg.get("name") or "default-session")
+    proj_dir = PROJECTS_DIR / proj_slug
+    proj_dir.mkdir(parents=True, exist_ok=True)
+    TimelineBuilder.save_plan(cfg, proj_dir / "edit-plan.json")
+
+    results: dict[str, Any] = {"project_workspace": proj_slug, "steps": {}}
+
+    try:
+        if cfg.get("script_text", "").strip():
+            srt_path = proj_dir / "subtitles.srt"
+            TimelineBuilder.generate_srt(cfg["script_text"], 30.0, srt_path)
+            results["steps"]["subtitles_srt"] = str(srt_path)
+
+        if req.run_assembly:
+            results["steps"]["assembly"] = timeline_builder.build_from_plan(
+                cfg, backup_first=req.backup_first
+            )
+
+        if req.run_fusion and cfg.get("fusion_template"):
+            comp_out = proj_dir / f"custom_{cfg['fusion_template']}"
+            fusion_engine.build_customized_comp(
+                cfg["fusion_template"],
+                {
+                    "title_text": cfg.get("title_text"),
+                    "font": cfg.get("font"),
+                    "color_hex": cfg.get("color_hex"),
+                },
+                comp_out,
+            )
+            results["steps"]["fusion_comp_file"] = str(comp_out)
+            results["steps"]["fusion_live"] = fusion_engine.apply_to_live_item(
+                bridge,
+                cfg["fusion_template"],
+                {
+                    "title_text": cfg.get("title_text"),
+                    "font": cfg.get("font"),
+                    "color_hex": cfg.get("color_hex"),
+                },
+            )
+
+        if req.run_grade and cfg.get("drx_grade"):
+            results["steps"]["grade"] = grade_engine.apply_drx_grade(
+                bridge, cfg["drx_grade"], backup_version=True
+            )
+
+        if req.run_render:
+            results["steps"]["render"] = grade_engine.queue_render(
+                bridge,
+                output_dir=proj_dir / "renders",
+                custom_name=cfg.get("render_name") or f"{proj_slug}_render",
+                preset_key=cfg.get("render_preset") or "reel_1080x1920_h264",
+                start_render=req.start_render,
+            )
+
+        results["success"] = True
+        return results
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run("app.server:app", host="127.0.0.1", port=8765, reload=False)

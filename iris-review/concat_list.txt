@@ -1,6 +1,0 @@
-file 'clip_0.wav'
-file 'clip_1.wav'
-file 'clip_2.wav'
-file 'clip_3.wav'
-file 'clip_4.wav'
-file 'clip_5.wav'

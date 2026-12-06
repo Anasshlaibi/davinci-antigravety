@@ -1,0 +1,19 @@
+{
+  "name": "demo-client",
+  "platform": "instagram_reel",
+  "target_bin": "Master",
+  "timeline_name": "demo-client_edit",
+  "pacing": "fast_reel",
+  "script_text": "",
+  "fusion_template": "",
+  "subtitle_language": "Darija",
+  "subtitle_style": "Bold Pop",
+  "title_text": "",
+  "font": "Kufam",
+  "color_hex": "#FF8A16",
+  "drx_grade": "",
+  "render_preset": "reel_1080x1920_h264",
+  "render_name": "demo-client_final",
+  "revision_notes": "",
+  "shots": []
+}

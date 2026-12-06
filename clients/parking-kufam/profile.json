@@ -1,0 +1,37 @@
+{
+  "client_id": "parking-kufam",
+  "client_name": "Parking / Arabic Kufam Promo",
+  "brand_colors": {
+    "primary": "#FFFFFF",
+    "secondary": "#D4AF37",
+    "surface": "#18181B",
+    "text": "#FFFFFF"
+  },
+  "primary_font": "Kufam",
+  "secondary_font": "Bahnschrift",
+  "default_drx": "Creamy-Daylight.drx",
+  "default_comp_templates": {
+    "intro": "White-Friday-Arabic-Kufam.comp",
+    "lower_third": "SMILE-Photo-Impact-fixed.comp",
+    "subtitle_style": "Clean Glass",
+    "outro": ""
+  },
+  "target_aspect_ratio": "9:16",
+  "platform": "instagram_reel",
+  "render_preset": "reel_1080x1920_h264",
+  "subtitle_language": "Arabic",
+  "pacing_rules": {
+    "preset": "fast_reel",
+    "avg_cut_sec": 2.0,
+    "cuts_per_minute": 30.0,
+    "hook_style": "Bold Kufam Arabic typography reveal with clean soft-grey daylight grade",
+    "sfx_intensity": "medium"
+  },
+  "learned_preferences": [
+    "Use Kufam font for Arabic RTL titles and promos; omit unconfirmed dates.",
+    "Export 1080x1920 H.264 MP4 matching timeline frame rate."
+  ],
+  "learned_stats": {
+    "samples_analyzed": 0
+  }
+}

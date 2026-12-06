@@ -1,0 +1,48 @@
+{
+  "client_id": "nikon-commercial",
+  "client_name": "Nikon N-RAW Cinema",
+  "brand_colors": {
+    "primary": "#FFE600",
+    "secondary": "#1A1C22",
+    "surface": "#121316",
+    "text": "#F4F1EA"
+  },
+  "primary_font": "Inter",
+  "secondary_font": "Bahnschrift",
+  "default_drx": "nraw_norbagama_10node_tree.drx",
+  "default_comp_templates": {
+    "intro": "",
+    "lower_third": "",
+    "subtitle_style": "Minimal",
+    "outro": ""
+  },
+  "target_aspect_ratio": "9:16",
+  "platform": "instagram_reel",
+  "render_preset": "reel_1080x1920_h264",
+  "subtitle_language": "English",
+  "pacing_rules": {
+    "preset": "fast_reel",
+    "avg_cut_sec": 1.73,
+    "cuts_per_minute": 34.5,
+    "hook_style": "Organic N-RAW filmic roll-off with DaVinci Wide Gamut -> Rec.709 CST sandwich",
+    "sfx_intensity": "low"
+  },
+  "learned_preferences": [
+    "Always keep exposure, contrast (0.336 DI pivot), WB, ColorSlice, and skin isolation upstream of CST OUT.",
+    "Preserve 0.00% highlight clipping and 0.00% black crush; blend Kodak 2383 at ~25%.",
+    "Keep a 00_Ungraded_NRAW_Backup local color version on every clip."
+  ],
+  "learned_stats": {
+    "samples_analyzed": 1,
+    "last_timeline": "Timeline 8",
+    "last_analyzed_at": "2026-12-06T14:38:31",
+    "avg_color_nodes": 11.0,
+    "fusion_comp_clips": 0,
+    "audio_offset_db": 18.0,
+    "track_layout": {
+      "video": 3,
+      "audio": 3,
+      "subtitles": 0
+    }
+  }
+}

@@ -1,0 +1,329 @@
+const $ = (id) => document.getElementById(id);
+
+const FORM_FIELDS = [
+  "platform",
+  "target_bin",
+  "timeline_name",
+  "pacing",
+  "script_text",
+  "fusion_template",
+  "subtitle_language",
+  "subtitle_style",
+  "title_text",
+  "font",
+  "color_hex",
+  "drx_grade",
+  "render_preset",
+  "render_name",
+  "revision_notes",
+];
+
+let CLIENTS_MAP = {};
+
+function log(msg) {
+  $("output-log").textContent = typeof msg === "string" ? msg : JSON.stringify(msg, null, 2);
+}
+
+function collectConfig() {
+  const cfg = {
+    name: $("project-select").value || "default-session",
+    client_id: $("client-select").value || "",
+  };
+  for (const id of FORM_FIELDS) {
+    cfg[id] = $(id).value;
+  }
+  return cfg;
+}
+
+function applyConfig(cfg) {
+  if (cfg.client_id !== undefined && CLIENTS_MAP[cfg.client_id]) {
+    $("client-select").value = cfg.client_id;
+    renderClientSummary(CLIENTS_MAP[cfg.client_id]);
+  }
+  for (const id of FORM_FIELDS) {
+    if (cfg[id] !== undefined && $(id)) {
+      $(id).value = cfg[id];
+    }
+  }
+  updateJsonPreview();
+}
+
+function updateJsonPreview() {
+  $("json_preview").value = JSON.stringify(collectConfig(), null, 2);
+}
+
+function fillSelect(selectEl, items, valueKey, labelKey, emptyLabel) {
+  selectEl.innerHTML = "";
+  if (emptyLabel) {
+    const opt = document.createElement("option");
+    opt.value = "";
+    opt.textContent = emptyLabel;
+    selectEl.appendChild(opt);
+  }
+  for (const item of items) {
+    const opt = document.createElement("option");
+    opt.value = typeof item === "string" ? item : item[valueKey];
+    opt.textContent = typeof item === "string" ? item : item[labelKey];
+    selectEl.appendChild(opt);
+  }
+}
+
+function renderClientSummary(profile) {
+  if (!profile) {
+    $("client-summary").innerHTML = "Select a client brand to auto-load defaults.";
+    return;
+  }
+  const primary = profile.brand_colors?.primary || "#FF8A16";
+  const pr = profile.pacing_rules || {};
+  const stats = profile.learned_stats || {};
+  const prefs = profile.learned_preferences || [];
+  $("client-summary").innerHTML = `
+    <div><span class="swatch" style="background:${primary}"></span><strong>${profile.client_name}</strong></div>
+    <div>Font: <strong>${profile.primary_font}</strong> · Aspect: <strong>${profile.target_aspect_ratio}</strong></div>
+    <div>DRX: <strong>${profile.default_drx || "None"}</strong></div>
+    <div>Pacing: <strong>${pr.avg_cut_sec || "—"}s</strong> (${pr.cuts_per_minute || "—"} cuts/m) · SFX: <strong>${pr.sfx_intensity || "—"}</strong></div>
+    <div>Learned runs: <strong>${stats.samples_analyzed || 0}</strong> · Rules: <strong>${prefs.length}</strong></div>
+  `;
+}
+
+function applyClientProfileDefaults(clientId) {
+  const profile = CLIENTS_MAP[clientId];
+  renderClientSummary(profile);
+  if (!profile) return;
+
+  if (profile.platform) $("platform").value = profile.platform;
+  if (profile.render_preset) $("render_preset").value = profile.render_preset;
+  if (profile.primary_font) $("font").value = profile.primary_font;
+  if (profile.brand_colors?.primary) $("color_hex").value = profile.brand_colors.primary;
+  if (profile.default_drx !== undefined) $("drx_grade").value = profile.default_drx || "";
+  if (profile.default_comp_templates?.intro !== undefined) {
+    $("fusion_template").value = profile.default_comp_templates.intro || "";
+  }
+  if (profile.default_comp_templates?.subtitle_style) {
+    $("subtitle_style").value = profile.default_comp_templates.subtitle_style;
+  }
+  if (profile.subtitle_language) $("subtitle_language").value = profile.subtitle_language;
+  if (profile.pacing_rules?.preset) $("pacing").value = profile.pacing_rules.preset;
+
+  updateJsonPreview();
+  log(`Loaded client brand defaults: ${profile.client_name}`);
+}
+
+async function refreshState() {
+  const res = await fetch("/api/state");
+  const data = await res.json();
+
+  const r = data.resolve || {};
+  $("resolve-dot").classList.toggle("online", Boolean(r.connected));
+  $("resolve-status").textContent = r.connected ? `Connected (${r.page || "edit"})` : "Resolve Offline";
+  $("live-project").textContent = r.project || "—";
+  if (r.timeline) {
+    $("live-timeline").textContent = r.timeline.name;
+    $("live-format").textContent = `${r.timeline.width}x${r.timeline.height} @ ${r.timeline.fps}fps (${r.timeline.duration_seconds}s)`;
+  } else {
+    $("live-timeline").textContent = "—";
+    $("live-format").textContent = "—";
+  }
+
+  const bins = (r.bins && r.bins.length ? r.bins : [{ name: "Master", clip_count: 0 }]).map((b) => ({
+    value: b.name,
+    label: `${b.name} (${b.clip_count} clips)`,
+  }));
+  fillSelect($("target_bin"), bins, "value", "label");
+
+  const plats = Object.entries(data.presets.platforms).map(([k, v]) => ({ value: k, label: v.label }));
+  fillSelect($("platform"), plats, "value", "label");
+
+  const pacings = Object.entries(data.presets.pacing).map(([k, v]) => ({ value: k, label: v.label }));
+  fillSelect($("pacing"), pacings, "value", "label");
+
+  const renders = Object.entries(data.presets.renders).map(([k, v]) => ({ value: k, label: v.label }));
+  fillSelect($("render_preset"), renders, "value", "label");
+
+  fillSelect($("fusion_template"), data.comp_templates, "name", "name", "-- None --");
+  fillSelect($("drx_grade"), data.drx_grades, "name", "name", "-- None --");
+  fillSelect($("modal-client-drx"), data.drx_grades, "name", "name", "-- None --");
+
+  CLIENTS_MAP = {};
+  const clientOpts = (data.clients || []).map((c) => {
+    CLIENTS_MAP[c.client_id] = c.profile;
+    return { value: c.client_id, label: c.client_name };
+  });
+  const prevClient = $("client-select").value;
+  fillSelect($("client-select"), clientOpts, "value", "label", "-- Select Client Brand --");
+  if (prevClient && CLIENTS_MAP[prevClient]) {
+    $("client-select").value = prevClient;
+    renderClientSummary(CLIENTS_MAP[prevClient]);
+  }
+
+  const prevProj = $("project-select").value;
+  fillSelect($("project-select"), data.projects, null, null, "-- Select Workspace --");
+  if (prevProj && data.projects.includes(prevProj)) {
+    $("project-select").value = prevProj;
+  }
+  updateJsonPreview();
+}
+
+async function createProject() {
+  const name = $("new-project-name").value.trim();
+  if (!name) return log("Enter a workspace name first.");
+  const res = await fetch("/api/projects", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name, client_id: $("client-select").value || null }),
+  });
+  const data = await res.json();
+  if (!res.ok) return log(data);
+  $("new-project-name").value = "";
+  await refreshState();
+  $("project-select").value = data.name;
+  applyConfig(data.config);
+  log(`Workspace ready: projects/${data.name}/edit-plan.json`);
+}
+
+async function loadSelectedProject() {
+  const name = $("project-select").value;
+  if (!name) return;
+  const res = await fetch(`/api/projects/${encodeURIComponent(name)}`);
+  const data = await res.json();
+  if (res.ok) {
+    applyConfig(data.config);
+    log(`Loaded workspace: ${name}`);
+  }
+}
+
+async function savePlan() {
+  const name = $("project-select").value || "default-session";
+  const cfg = collectConfig();
+  const res = await fetch(`/api/projects/${encodeURIComponent(name)}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(cfg),
+  });
+  const data = await res.json();
+  log(data);
+}
+
+async function createClientBrand() {
+  const name = $("modal-client-name").value.trim();
+  if (!name) return log("Client name is required.");
+  const res = await fetch("/api/clients", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      client_name: name,
+      primary_font: $("modal-client-font").value.trim() || "Inter",
+      primary_color: $("modal-client-color").value,
+      platform: $("modal-client-platform").value,
+      subtitle_language: $("modal-client-lang").value,
+      default_drx: $("modal-client-drx").value,
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok) return log(data);
+  $("client-modal").hidden = true;
+  $("modal-client-name").value = "";
+  await refreshState();
+  $("client-select").value = data.profile.client_id;
+  applyClientProfileDefaults(data.profile.client_id);
+}
+
+async function learnFromActiveTimeline() {
+  const clientId = $("client-select").value;
+  if (!clientId) return log("Select a Client Brand first before learning style.");
+  log(`Analyzing active Resolve timeline for '${clientId}'...`);
+  const res = await fetch(`/api/clients/${encodeURIComponent(clientId)}/learn`, { method: "POST" });
+  const data = await res.json();
+  if (!res.ok) return log(data);
+  CLIENTS_MAP[clientId] = data.profile;
+  renderClientSummary(data.profile);
+  log(data);
+}
+
+async function backupTimeline() {
+  log("Backing up active timeline...");
+  const res = await fetch("/api/resolve/backup", { method: "POST" });
+  const data = await res.json();
+  log(data);
+}
+
+async function executeDirect() {
+  log("Executing in DaVinci Resolve...");
+  const payload = {
+    project_name: $("project-select").value || "default-session",
+    run_assembly: $("chk-assembly").checked,
+    run_fusion: $("chk-fusion").checked,
+    run_grade: $("chk-grade").checked,
+    run_render: $("chk-render").checked,
+    start_render: $("chk-start-render").checked,
+    backup_first: true,
+    config: collectConfig(),
+  };
+  const res = await fetch("/api/resolve/execute", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json();
+  log(data);
+  await refreshState();
+}
+
+async function copyLeanPrompt() {
+  const cfg = collectConfig();
+  const profile = CLIENTS_MAP[cfg.client_id];
+  const lines = [
+    `Use core/ modules (no one-off scripts).`,
+    `Workspace: projects/${cfg.name}/edit-plan.json`,
+  ];
+
+  if (profile) {
+    const pr = profile.pacing_rules || {};
+    const topRules = (profile.learned_preferences || []).slice(0, 3).map((r) => `- ${r}`).join("\n");
+    lines.push(
+      `Client: ${profile.client_name} (${profile.client_id}) | Accent: ${profile.brand_colors?.primary || cfg.color_hex} | Font: ${profile.primary_font} | DRX: ${profile.default_drx || "none"}`,
+      `Style DNA: ${pr.avg_cut_sec || 2.0}s avg cut (${pr.cuts_per_minute || 30} cuts/m), SFX=${pr.sfx_intensity || "medium"}, Hook=${pr.hook_style || "direct"}`
+    );
+    if (topRules) lines.push(`Client Rules:\n${topRules}`);
+  }
+
+  lines.push(
+    `Brief: ${cfg.platform} | Bin=${cfg.target_bin} | Pacing=${cfg.pacing} | Lang=${cfg.subtitle_language} (${cfg.subtitle_style})`,
+    cfg.fusion_template ? `Template: ${cfg.fusion_template} | Title="${cfg.title_text}"` : null,
+    cfg.script_text ? `Script:\n${cfg.script_text.slice(0, 500)}` : null,
+    cfg.revision_notes ? `Revisions:\n${cfg.revision_notes}` : null
+  );
+
+  const prompt = lines.filter(Boolean).join("\n");
+  await navigator.clipboard.writeText(prompt);
+  log("Copied lean client-aware prompt to clipboard:\n\n" + prompt);
+}
+
+document.querySelectorAll(".tab").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
+    document.querySelectorAll(".tab-content").forEach((c) => c.classList.remove("active"));
+    btn.classList.add("active");
+    $(btn.dataset.tab).classList.add("active");
+  });
+});
+
+for (const id of FORM_FIELDS) {
+  $(id).addEventListener("input", updateJsonPreview);
+  $(id).addEventListener("change", updateJsonPreview);
+}
+
+$("client-select").addEventListener("change", (e) => applyClientProfileDefaults(e.target.value));
+$("btn-new-client").addEventListener("click", () => { $("client-modal").hidden = false; });
+$("btn-modal-cancel").addEventListener("click", () => { $("client-modal").hidden = true; });
+$("btn-modal-save").addEventListener("click", createClientBrand);
+$("btn-learn-style").addEventListener("click", learnFromActiveTimeline);
+$("btn-refresh").addEventListener("click", refreshState);
+$("btn-backup").addEventListener("click", backupTimeline);
+$("btn-create-project").addEventListener("click", createProject);
+$("project-select").addEventListener("change", loadSelectedProject);
+$("btn-save-plan").addEventListener("click", savePlan);
+$("btn-execute").addEventListener("click", executeDirect);
+$("btn-copy-prompt").addEventListener("click", copyLeanPrompt);
+
+refreshState();
