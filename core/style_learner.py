@@ -438,13 +438,13 @@ class StyleLearner:
         return profile
 
     @staticmethod
-    def score_media_dl(media_path: Path, enable_dl_scoring: bool = False) -> dict[str, Any]:
-        """Optional local shot/speech scoring behind an explicit flag (never calls external APIs)."""
-        if not enable_dl_scoring:
+    def score_media_heuristics(media_path: Path, enable_heuristics: bool = False) -> dict[str, Any]:
+        """Optional local audio-activity + OpenCV sharpness heuristics behind an explicit flag."""
+        if not enable_heuristics:
             return {
                 "enabled": False,
                 "route": "disabled",
-                "reason": "Pass enable_dl_scoring=True to run local speech/subject scoring.",
+                "reason": "Pass enable_heuristics=True to run local audio-activity / OpenCV sharpness scoring.",
             }
         if not media_path.exists():
             raise FileNotFoundError(f"Media file not found: {media_path}")
@@ -472,7 +472,7 @@ class StyleLearner:
 
         return {
             "enabled": True,
-            "route": "local_dl_scoring",
+            "route": "local_media_heuristics",
             "backend": backend,
             "media_path": str(media_path),
             "silence_segments": len(silences),

@@ -400,3 +400,17 @@ def test_item7_two_pass_loudnorm_mix_import_and_sfx_pipeline(tmp_path: Path):
     sfx_res = AudioEngine.place_sfx_at_cuts(bridge, sfx, cut_frames=[24, 48], track_index=3)
     assert sfx_res["placed"] == 2
     assert sfx_res["track"] == "A3"
+
+
+def test_item8_honest_heuristics_naming_and_docs_alignment():
+    from pathlib import Path
+    from core.style_learner import StyleLearner
+
+    assert hasattr(StyleLearner, "score_media_heuristics")
+    assert not hasattr(StyleLearner, "score_media_dl")
+
+    root = Path(__file__).resolve().parent.parent
+    readme = (root / "README.md").read_text(encoding="utf-8")
+    assert "enable_dl_scoring" not in readme
+    assert "score_media_heuristics" in readme
+    assert "import_audio_to_resolve" in readme

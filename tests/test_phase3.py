@@ -119,14 +119,14 @@ def test_history_median_outlier_resistance_and_confidence(tmp_path: Path):
     assert len(json.loads(hist_file.read_text(encoding="utf-8"))) == 6
 
 
-def test_optional_local_dl_scoring_flag(tmp_path: Path):
+def test_optional_local_heuristics_flag(tmp_path: Path):
     wav = _make_wav(tmp_path / "sample.wav")
 
-    off = StyleLearner.score_media_dl(wav, enable_dl_scoring=False)
+    off = StyleLearner.score_media_heuristics(wav, enable_heuristics=False)
     assert off["enabled"] is False
     assert off["route"] == "disabled"
 
-    on = StyleLearner.score_media_dl(wav, enable_dl_scoring=True)
+    on = StyleLearner.score_media_heuristics(wav, enable_heuristics=True)
     assert on["enabled"] is True
-    assert on["route"] == "local_dl_scoring"
+    assert on["route"] == "local_media_heuristics"
     assert on["silence_segments"] >= 1
