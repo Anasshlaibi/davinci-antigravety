@@ -1,0 +1,40 @@
+{
+  "client_id": "town-team",
+  "client_name": "Town Team (Streetwear / Promo)",
+  "brand_colors": {
+    "primary": "#FF3B14",
+    "secondary": "#FFFFFF",
+    "surface": "#141519",
+    "text": "#FFFFFF"
+  },
+  "primary_font": "Anton",
+  "secondary_font": "Kufam",
+  "default_drx": "nraw_norbagama_10node_tree.drx",
+  "default_comp_templates": {
+    "intro": "SMILE-Photo-Impact-fixed.comp",
+    "lower_third": "White-Friday-Arabic-Kufam.comp",
+    "subtitle_style": "Bold Pop",
+    "outro": ""
+  },
+  "target_aspect_ratio": "9:16",
+  "platform": "instagram_reel",
+  "render_preset": "reel_1080x1920_h264",
+  "subtitle_language": "Darija",
+  "pacing_rules": {
+    "preset": "fast_reel",
+    "avg_cut_sec": 1.8,
+    "cuts_per_minute": 33.3,
+    "hook_style": "Comic starburst top badge + dark-card lower third with white border & red-orange pill tags",
+    "sfx_intensity": "high"
+  },
+  "learned_preferences": [
+    "Use #141519 dark rounded cards with crisp white border, #FF3B14 red-orange accent pills, and comic starburst top badges.",
+    "Pair Darija/French Latin display titles (Anton/Impact/Bahnschrift) with Kufam for Arabic closing CTAs.",
+    "Include dynamic multi-track V2-V5 overlays: numbered 01/02 cards, crossed-out myth badges, and prize-reveal finale.",
+    "Grade Nikon N-RAW store/outdoor footage with nraw_norbagama_10node_tree.drx (clean whites, rich greens/blacks, natural skin)."
+  ],
+  "learned_stats": {
+    "samples_analyzed": 1,
+    "reference_preview": "davinci-resolve-mcp/_studio_workspace/previews/seek_86574_1795639912126.jpg"
+  }
+}

@@ -1,43 +1,127 @@
-"""DaVinci Resolve live connection, state inspection, and automatic timeline backup."""
+"""Cross-platform DaVinci Resolve live connection, lock serialization, state cache, and backup."""
 
 from __future__ import annotations
 
 import os
+import platform
 import sys
+import threading
+import time
 from datetime import datetime
-from typing import Any
+from pathlib import Path
+from typing import Any, Callable, TypeVar
 
 
-RESOLVE_SCRIPT_LIB = r"C:\Program Files\Blackmagic Design\DaVinci Resolve\fusionscript.dll"
-RESOLVE_MODULES_DIR = r"C:\ProgramData\Blackmagic Design\DaVinci Resolve\Support\Developer\Scripting\Modules"
-RESOLVE_APP_DIR = r"C:\Program Files\Blackmagic Design\DaVinci Resolve"
+T = TypeVar("T")
+
+
+def _candidate_resolve_paths() -> dict[str, list[str]]:
+    """Build ordered candidate paths from environment variables + OS-specific defaults."""
+    system = platform.system()
+    libs: list[str] = []
+    modules: list[str] = []
+    app_dirs: list[str] = []
+
+    if os.environ.get("RESOLVE_SCRIPT_LIB"):
+        libs.append(os.environ["RESOLVE_SCRIPT_LIB"])
+    if os.environ.get("RESOLVE_MODULES_DIR"):
+        modules.append(os.environ["RESOLVE_MODULES_DIR"])
+    if os.environ.get("RESOLVE_SCRIPT_API"):
+        api_root = Path(os.environ["RESOLVE_SCRIPT_API"])
+        modules.append(str(api_root / "Modules"))
+
+    if system == "Windows":
+        prog_files = os.environ.get("ProgramFiles", r"C:\Program Files")
+        prog_data = os.environ.get("ProgramData", r"C:\ProgramData")
+        app_dir = str(Path(prog_files) / "Blackmagic Design" / "DaVinci Resolve")
+        app_dirs.append(app_dir)
+        libs.append(str(Path(app_dir) / "fusionscript.dll"))
+        modules.append(str(Path(prog_data) / "Blackmagic Design" / "DaVinci Resolve" / "Support" / "Developer" / "Scripting" / "Modules"))
+    elif system == "Darwin":
+        app_dir = "/Applications/DaVinci Resolve/DaVinci Resolve.app/Contents/Libraries/Fusion"
+        app_dirs.append(app_dir)
+        libs.append(str(Path(app_dir) / "fusionscript.so"))
+        modules.append("/Library/Application Support/Blackmagic Design/DaVinci Resolve/Developer/Scripting/Modules")
+    else:  # Linux
+        app_dir = "/opt/resolve/libs/Fusion"
+        app_dirs.append(app_dir)
+        libs.append(str(Path(app_dir) / "fusionscript.so"))
+        modules.append("/opt/resolve/Developer/Scripting/Modules")
+
+    return {"libs": libs, "modules": modules, "app_dirs": app_dirs}
 
 
 class ResolveBridge:
-    """Thin, safe wrapper around DaVinciResolveScript with automatic backup helpers."""
+    """Thread-safe wrapper around DaVinciResolveScript with TTL state cache and timeline backup."""
 
-    def __init__(self) -> None:
+    def __init__(self, state_cache_ttl: float = 1.5) -> None:
         self._resolve = None
+        self._lock = threading.RLock()
+        self._state_cache_ttl = state_cache_ttl
+        self._cached_state: dict[str, Any] | None = None
+        self._cached_at: float = 0.0
+        self.last_connect_error: str | None = None
+
+    def run_locked(self, fn: Callable[..., T], *args: Any, **kwargs: Any) -> T:
+        """Serialize every DaVinci Resolve API call through a single re-entrant lock."""
+        with self._lock:
+            return fn(*args, **kwargs)
+
+    def invalidate_cache(self) -> None:
+        self._cached_state = None
+        self._cached_at = 0.0
 
     def connect(self) -> Any | None:
-        """Connect to a running DaVinci Resolve instance, or return None if offline."""
-        os.environ.setdefault("RESOLVE_SCRIPT_LIB", RESOLVE_SCRIPT_LIB)
-        os.environ.setdefault("PYTHONHOME", sys.base_prefix)
-        if os.path.isdir(RESOLVE_APP_DIR) and hasattr(os, "add_dll_directory"):
+        """Connect to a running DaVinci Resolve instance using env vars + OS defaults."""
+        with self._lock:
+            cands = _candidate_resolve_paths()
+            tried: list[str] = []
+
+            os.environ.setdefault("PYTHONHOME", sys.base_prefix)
+            for app_dir in cands["app_dirs"]:
+                if os.path.isdir(app_dir) and hasattr(os, "add_dll_directory"):
+                    try:
+                        os.add_dll_directory(app_dir)
+                    except OSError:
+                        pass
+
+            chosen_lib = None
+            for lib_path in cands["libs"]:
+                tried.append(lib_path)
+                if os.path.exists(lib_path):
+                    chosen_lib = lib_path
+                    os.environ.setdefault("RESOLVE_SCRIPT_LIB", lib_path)
+                    break
+
+            chosen_mod = None
+            for mod_dir in cands["modules"]:
+                tried.append(mod_dir)
+                if os.path.isdir(mod_dir):
+                    chosen_mod = mod_dir
+                    if mod_dir not in sys.path:
+                        sys.path.insert(0, mod_dir)
+                    break
+
+            if not chosen_mod:
+                self.last_connect_error = f"Resolve Scripting Modules directory not found. Paths tried: {tried}"
+                self._resolve = None
+                return None
+
             try:
-                os.add_dll_directory(RESOLVE_APP_DIR)
-            except OSError:
-                pass
-        if RESOLVE_MODULES_DIR not in sys.path:
-            sys.path.insert(0, RESOLVE_MODULES_DIR)
+                import DaVinciResolveScript as dvr  # type: ignore
 
-        try:
-            import DaVinciResolveScript as dvr  # type: ignore
-
-            self._resolve = dvr.scriptapp("Resolve")
-        except Exception:
-            self._resolve = None
-        return self._resolve
+                self._resolve = dvr.scriptapp("Resolve")
+                if not self._resolve:
+                    self.last_connect_error = (
+                        f"DaVinci Resolve is not running or external scripting is disabled "
+                        f"(lib={chosen_lib or 'none'}, modules={chosen_mod})."
+                    )
+                else:
+                    self.last_connect_error = None
+            except Exception as exc:
+                self.last_connect_error = f"Failed to load DaVinciResolveScript ({exc}). Paths tried: {tried}"
+                self._resolve = None
+            return self._resolve
 
     @property
     def resolve(self) -> Any | None:
@@ -47,7 +131,7 @@ class ResolveBridge:
         """Return (project_manager, project, timeline). Raises RuntimeError if unavailable."""
         r = self.resolve
         if not r:
-            raise RuntimeError("DaVinci Resolve is not running or scripting is disabled.")
+            raise RuntimeError(self.last_connect_error or "DaVinci Resolve is not running.")
         pm = r.GetProjectManager()
         proj = pm.GetCurrentProject()
         if not proj:
@@ -68,8 +152,23 @@ class ResolveBridge:
             })
         return bins
 
-    def get_live_state(self) -> dict[str, Any]:
-        """Return a compact JSON summary of Resolve's live project, timeline, and bins."""
+    def get_live_state(self, force_refresh: bool = False) -> dict[str, Any]:
+        """Return a cached (1.5s TTL) compact JSON summary of Resolve's live project, timeline, and bins."""
+        with self._lock:
+            now = time.monotonic()
+            if (
+                not force_refresh
+                and self._cached_state is not None
+                and (now - self._cached_at) < self._state_cache_ttl
+            ):
+                return self._cached_state
+
+            state = self._fetch_live_state_unlocked()
+            self._cached_state = state
+            self._cached_at = now
+            return state
+
+    def _fetch_live_state_unlocked(self) -> dict[str, Any]:
         r = self.resolve
         if not r:
             return {
@@ -78,7 +177,7 @@ class ResolveBridge:
                 "project": None,
                 "timeline": None,
                 "bins": [],
-                "message": "DaVinci Resolve is offline (UI running in standalone planning mode).",
+                "message": self.last_connect_error or "DaVinci Resolve is offline.",
             }
 
         pm = r.GetProjectManager()
@@ -124,26 +223,32 @@ class ResolveBridge:
 
     def backup_active_timeline(self, prefix: str = "Timeline_AI_Backup") -> dict[str, Any]:
         """Duplicate the active timeline before edits, keeping the original untouched."""
-        pm, proj, tl = self.get_project_and_timeline()
-        if not tl:
-            raise RuntimeError("No active timeline to back up.")
+        def _do() -> dict[str, Any]:
+            pm, proj, tl = self.get_project_and_timeline()
+            if not tl:
+                raise RuntimeError("No active timeline to back up.")
 
-        stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        backup_name = f"{prefix}_{stamp}"
-        dup = tl.DuplicateTimeline(backup_name)
-        if not dup:
-            raise RuntimeError(f"Failed to duplicate timeline '{tl.GetName()}' as '{backup_name}'.")
+            stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+            backup_name = f"{prefix}_{stamp}"
+            dup = tl.DuplicateTimeline(backup_name)
+            if not dup:
+                raise RuntimeError(f"Failed to duplicate timeline '{tl.GetName()}' as '{backup_name}'.")
 
-        # Keep the user's original timeline active so backup stays safe
-        proj.SetCurrentTimeline(tl)
-        pm.SaveProject()
-        return {
-            "success": True,
-            "original_timeline": tl.GetName(),
-            "backup_timeline": dup.GetName(),
-            "backup_id": dup.GetUniqueId(),
-        }
+            proj.SetCurrentTimeline(tl)
+            pm.SaveProject()
+            self.invalidate_cache()
+            return {
+                "success": True,
+                "original_timeline": tl.GetName(),
+                "backup_timeline": dup.GetName(),
+                "backup_id": dup.GetUniqueId(),
+            }
+
+        return self.run_locked(_do)
 
     def save_project(self) -> bool:
-        pm, _, _ = self.get_project_and_timeline()
-        return bool(pm.SaveProject())
+        def _do() -> bool:
+            pm, _, _ = self.get_project_and_timeline()
+            return bool(pm.SaveProject())
+
+        return self.run_locked(_do)

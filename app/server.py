@@ -1,10 +1,14 @@
-"""Local DaVinci Resolve Control Panel (FastAPI backend)."""
+"""Local DaVinci Resolve Control Panel (FastAPI backend with single-worker Resolve queue)."""
 
 from __future__ import annotations
 
 import json
 import re
 import sys
+import threading
+import uuid
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -33,14 +37,19 @@ STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 PROJECTS_DIR.mkdir(parents=True, exist_ok=True)
 
-app = FastAPI(title="DaVinci Antigravity Control Panel", version="2.0.0")
+app = FastAPI(title="DaVinci Antigravity Control Panel", version="2.1.0")
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
-bridge = ResolveBridge()
+bridge = ResolveBridge(state_cache_ttl=1.5)
 timeline_builder = TimelineBuilder(bridge)
 fusion_engine = FusionTemplateEngine()
 grade_engine = GradeAndRenderEngine()
 style_learner = StyleLearner(bridge)
+
+# Single-worker executor guarantees all heavy Resolve jobs run sequentially without racing.
+_JOB_EXECUTOR = ThreadPoolExecutor(max_workers=1, thread_name_prefix="resolve-worker")
+_JOBS_LOCK = threading.Lock()
+_JOBS: dict[str, dict[str, Any]] = {}
 
 
 def _safe_slug(name: str) -> str:
@@ -98,18 +107,98 @@ class ExecuteReq(BaseModel):
     config: dict[str, Any]
 
 
+def _run_execute_pipeline(req: ExecuteReq, proj_slug: str) -> dict[str, Any]:
+    cfg = req.config
+    proj_dir = PROJECTS_DIR / proj_slug
+    proj_dir.mkdir(parents=True, exist_ok=True)
+    TimelineBuilder.save_plan(cfg, proj_dir / "edit-plan.json")
+
+    results: dict[str, Any] = {"project_workspace": proj_slug, "steps": {}}
+
+    if cfg.get("script_text", "").strip():
+        srt_path = proj_dir / "subtitles.srt"
+        TimelineBuilder.generate_srt(cfg["script_text"], 30.0, srt_path)
+        results["steps"]["subtitles_srt"] = str(srt_path)
+
+    if req.run_assembly:
+        results["steps"]["assembly"] = timeline_builder.build_from_plan(
+            cfg, backup_first=req.backup_first
+        )
+
+    if req.run_fusion and cfg.get("fusion_template"):
+        comp_out = proj_dir / f"custom_{cfg['fusion_template']}"
+        overrides = {
+            "title_text": cfg.get("title_text"),
+            "font": cfg.get("font"),
+            "color_hex": cfg.get("color_hex"),
+        }
+        results["steps"]["fusion_comp_file"] = fusion_engine.build_customized_comp(
+            cfg["fusion_template"], overrides, comp_out
+        )
+        results["steps"]["fusion_live"] = fusion_engine.apply_to_live_item(
+            bridge, cfg["fusion_template"], overrides
+        )
+
+    if req.run_grade and cfg.get("drx_grade"):
+        results["steps"]["grade"] = grade_engine.apply_drx_grade(
+            bridge, cfg["drx_grade"], backup_version=True
+        )
+
+    if req.run_render:
+        results["steps"]["render"] = grade_engine.queue_render(
+            bridge,
+            output_dir=proj_dir / "renders",
+            custom_name=cfg.get("render_name") or f"{proj_slug}_render",
+            preset_key=cfg.get("render_preset") or "reel_1080x1920_h264",
+            start_render=req.start_render,
+        )
+
+    results["success"] = True
+    return results
+
+
+def _submit_job(job_type: str, fn: Any, *args: Any) -> dict[str, Any]:
+    job_id = uuid.uuid4().hex[:12]
+    record: dict[str, Any] = {
+        "job_id": job_id,
+        "type": job_type,
+        "status": "queued",
+        "created_at": datetime.now().isoformat(timespec="seconds"),
+        "result": None,
+        "error": None,
+    }
+    with _JOBS_LOCK:
+        _JOBS[job_id] = record
+
+    def _worker() -> None:
+        with _JOBS_LOCK:
+            _JOBS[job_id]["status"] = "running"
+        try:
+            res = fn(*args)
+            with _JOBS_LOCK:
+                _JOBS[job_id]["status"] = "completed"
+                _JOBS[job_id]["result"] = res
+        except Exception as exc:
+            with _JOBS_LOCK:
+                _JOBS[job_id]["status"] = "failed"
+                _JOBS[job_id]["error"] = str(exc)
+
+    _JOB_EXECUTOR.submit(_worker)
+    return {"job_id": job_id, "status": "queued"}
+
+
 @app.get("/")
 def serve_index() -> FileResponse:
     return FileResponse(str(STATIC_DIR / "index.html"))
 
 
 @app.get("/api/state")
-def get_state() -> dict[str, Any]:
+def get_state(refresh: bool = False) -> dict[str, Any]:
     projects = [
         p.name for p in sorted(PROJECTS_DIR.iterdir(), key=lambda x: x.name.lower()) if p.is_dir()
     ]
     return {
-        "resolve": bridge.get_live_state(),
+        "resolve": bridge.get_live_state(force_refresh=refresh),
         "projects": projects,
         "clients": style_learner.list_clients(),
         "comp_templates": fusion_engine.list_templates(),
@@ -120,6 +209,15 @@ def get_state() -> dict[str, Any]:
             "renders": RENDER_PRESETS,
         },
     }
+
+
+@app.get("/api/jobs/{job_id}")
+def get_job_status(job_id: str) -> dict[str, Any]:
+    with _JOBS_LOCK:
+        job = _JOBS.get(job_id)
+        if not job:
+            raise HTTPException(status_code=404, detail=f"Job '{job_id}' not found.")
+        return dict(job)
 
 
 @app.get("/api/clients")
@@ -163,7 +261,7 @@ def get_client(client_id: str) -> dict[str, Any]:
 @app.post("/api/clients/{client_id}/learn")
 def learn_from_active_timeline(client_id: str) -> dict[str, Any]:
     try:
-        metrics = style_learner.analyze_active_timeline()
+        metrics = bridge.run_locked(style_learner.analyze_active_timeline)
         updated = style_learner.merge_into_profile(client_id, metrics)
         return {"success": True, "metrics": metrics, "profile": updated}
     except Exception as exc:
@@ -214,66 +312,14 @@ def backup_timeline() -> dict[str, Any]:
 
 
 @app.post("/api/resolve/execute")
-def execute_in_resolve(req: ExecuteReq) -> dict[str, Any]:
-    cfg = req.config
-    proj_slug = _safe_slug(req.project_name or cfg.get("name") or "default-session")
-    proj_dir = PROJECTS_DIR / proj_slug
-    proj_dir.mkdir(parents=True, exist_ok=True)
-    TimelineBuilder.save_plan(cfg, proj_dir / "edit-plan.json")
-
-    results: dict[str, Any] = {"project_workspace": proj_slug, "steps": {}}
-
-    try:
-        if cfg.get("script_text", "").strip():
-            srt_path = proj_dir / "subtitles.srt"
-            TimelineBuilder.generate_srt(cfg["script_text"], 30.0, srt_path)
-            results["steps"]["subtitles_srt"] = str(srt_path)
-
-        if req.run_assembly:
-            results["steps"]["assembly"] = timeline_builder.build_from_plan(
-                cfg, backup_first=req.backup_first
-            )
-
-        if req.run_fusion and cfg.get("fusion_template"):
-            comp_out = proj_dir / f"custom_{cfg['fusion_template']}"
-            fusion_engine.build_customized_comp(
-                cfg["fusion_template"],
-                {
-                    "title_text": cfg.get("title_text"),
-                    "font": cfg.get("font"),
-                    "color_hex": cfg.get("color_hex"),
-                },
-                comp_out,
-            )
-            results["steps"]["fusion_comp_file"] = str(comp_out)
-            results["steps"]["fusion_live"] = fusion_engine.apply_to_live_item(
-                bridge,
-                cfg["fusion_template"],
-                {
-                    "title_text": cfg.get("title_text"),
-                    "font": cfg.get("font"),
-                    "color_hex": cfg.get("color_hex"),
-                },
-            )
-
-        if req.run_grade and cfg.get("drx_grade"):
-            results["steps"]["grade"] = grade_engine.apply_drx_grade(
-                bridge, cfg["drx_grade"], backup_version=True
-            )
-
-        if req.run_render:
-            results["steps"]["render"] = grade_engine.queue_render(
-                bridge,
-                output_dir=proj_dir / "renders",
-                custom_name=cfg.get("render_name") or f"{proj_slug}_render",
-                preset_key=cfg.get("render_preset") or "reel_1080x1920_h264",
-                start_render=req.start_render,
-            )
-
-        results["success"] = True
-        return results
-    except Exception as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+def execute_in_resolve(req: ExecuteReq, sync: bool = False) -> dict[str, Any]:
+    proj_slug = _safe_slug(req.project_name or req.config.get("name") or "default-session")
+    if sync:
+        try:
+            return _run_execute_pipeline(req, proj_slug)
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return _submit_job("resolve_execute", _run_execute_pipeline, req, proj_slug)
 
 
 if __name__ == "__main__":

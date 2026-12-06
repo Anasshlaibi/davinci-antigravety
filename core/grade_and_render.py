@@ -65,36 +65,40 @@ class GradeAndRenderEngine:
         if not drx_path.exists():
             raise FileNotFoundError(f"DRX PowerGrade not found: {drx_path}")
 
-        pm, proj, tl = bridge.get_project_and_timeline()
-        if not tl:
-            raise RuntimeError("No active timeline.")
+        def _do() -> dict[str, Any]:
+            pm, proj, tl = bridge.get_project_and_timeline()
+            if not tl:
+                raise RuntimeError("No active timeline.")
 
-        items = tl.GetItemListInTrack("video", track_index) or []
-        if not items:
-            raise RuntimeError(f"No video items on V{track_index}.")
+            items = tl.GetItemListInTrack("video", track_index) or []
+            if not items:
+                raise RuntimeError(f"No video items on V{track_index}.")
 
-        targets = [items[i] for i in item_indices if 0 <= i < len(items)] if item_indices else items
-        applied: list[dict[str, Any]] = []
-        for it in targets:
-            if backup_version:
-                existing = it.GetVersionNameList(0) or []
-                if "00_Ungraded_Backup" not in existing:
-                    it.AddVersion("00_Ungraded_Backup", 0)
-                ver_name = f"01_{drx_path.stem[:28]}"
-                if ver_name not in (it.GetVersionNameList(0) or []):
-                    it.AddVersion(ver_name, 0)
-                it.LoadVersionByName(ver_name, 0)
+            targets = [items[i] for i in item_indices if 0 <= i < len(items)] if item_indices else items
+            applied: list[dict[str, Any]] = []
+            for it in targets:
+                if backup_version:
+                    existing = it.GetVersionNameList(0) or []
+                    if "00_Ungraded_Backup" not in existing:
+                        it.AddVersion("00_Ungraded_Backup", 0)
+                    ver_name = f"01_{drx_path.stem[:28]}"
+                    if ver_name not in (it.GetVersionNameList(0) or []):
+                        it.AddVersion(ver_name, 0)
+                    it.LoadVersionByName(ver_name, 0)
 
-            ng = it.GetNodeGraph()
-            if not ng:
-                continue
-            ng.ResetAllGrades()
-            ok = bool(ng.ApplyGradeFromDRX(str(drx_path), 0))
-            applied.append({"clip": it.GetName(), "applied": ok, "nodes": ng.GetNumNodes()})
+                ng = it.GetNodeGraph()
+                if not ng:
+                    continue
+                ng.ResetAllGrades()
+                ok = bool(ng.ApplyGradeFromDRX(str(drx_path), 0))
+                applied.append({"clip": it.GetName(), "applied": ok, "nodes": ng.GetNumNodes()})
 
-        bridge.resolve.OpenPage("edit")
-        pm.SaveProject()
-        return {"success": True, "drx": drx_name, "clips_graded": len(applied), "details": applied}
+            bridge.resolve.OpenPage("edit")
+            pm.SaveProject()
+            bridge.invalidate_cache()
+            return {"success": True, "drx": drx_name, "clips_graded": len(applied), "details": applied}
+
+        return bridge.run_locked(_do)
 
     def queue_render(
         self,
@@ -105,46 +109,49 @@ class GradeAndRenderEngine:
         start_render: bool = False,
     ) -> dict[str, Any]:
         """Add (and optionally start) a render job for the active timeline."""
-        pm, proj, tl = bridge.get_project_and_timeline()
-        if not tl:
-            raise RuntimeError("No active timeline to render.")
-        if proj.IsRenderingInProgress():
-            raise RuntimeError("A render job is already in progress.")
+        def _do() -> dict[str, Any]:
+            pm, proj, tl = bridge.get_project_and_timeline()
+            if not tl:
+                raise RuntimeError("No active timeline to render.")
+            if proj.IsRenderingInProgress():
+                raise RuntimeError("A render job is already in progress.")
 
-        preset = RENDER_PRESETS.get(preset_key, RENDER_PRESETS["reel_1080x1920_h264"])
-        output_dir.mkdir(parents=True, exist_ok=True)
+            preset = RENDER_PRESETS.get(preset_key, RENDER_PRESETS["reel_1080x1920_h264"])
+            output_dir.mkdir(parents=True, exist_ok=True)
 
-        proj.SetCurrentRenderMode(1)
-        proj.SetCurrentRenderFormatAndCodec(preset["format"], preset["codec"])
-        settings = {
-            "TargetDir": str(output_dir.resolve()),
-            "CustomName": custom_name,
-            "SelectAllFrames": False,
-            "MarkIn": int(tl.GetStartFrame()),
-            "MarkOut": int(tl.GetEndFrame()) - 1,
-            "FormatWidth": int(tl.GetSetting("timelineResolutionWidth") or preset["width"]),
-            "FormatHeight": int(tl.GetSetting("timelineResolutionHeight") or preset["height"]),
-            "FrameRate": float(tl.GetSetting("timelineFrameRate") or preset["fps"]),
-            "ExportVideo": True,
-            "ExportAudio": True,
-        }
-        if not proj.SetRenderSettings(settings):
-            raise RuntimeError("SetRenderSettings returned False.")
+            proj.SetCurrentRenderMode(1)
+            proj.SetCurrentRenderFormatAndCodec(preset["format"], preset["codec"])
+            settings = {
+                "TargetDir": str(output_dir.resolve()),
+                "CustomName": custom_name,
+                "SelectAllFrames": False,
+                "MarkIn": int(tl.GetStartFrame()),
+                "MarkOut": int(tl.GetEndFrame()) - 1,
+                "FormatWidth": int(tl.GetSetting("timelineResolutionWidth") or preset["width"]),
+                "FormatHeight": int(tl.GetSetting("timelineResolutionHeight") or preset["height"]),
+                "FrameRate": float(tl.GetSetting("timelineFrameRate") or preset["fps"]),
+                "ExportVideo": True,
+                "ExportAudio": True,
+            }
+            if not proj.SetRenderSettings(settings):
+                raise RuntimeError("SetRenderSettings returned False.")
 
-        job_id = proj.AddRenderJob()
-        if not job_id:
-            raise RuntimeError("AddRenderJob failed.")
+            job_id = proj.AddRenderJob()
+            if not job_id:
+                raise RuntimeError("AddRenderJob failed.")
 
-        started = False
-        if start_render:
-            started = bool(proj.StartRendering(job_id))
+            started = False
+            if start_render:
+                started = bool(proj.StartRendering(job_id))
 
-        pm.SaveProject()
-        return {
-            "success": True,
-            "job_id": job_id,
-            "started": started,
-            "output_dir": str(output_dir.resolve()),
-            "custom_name": custom_name,
-            "preset": preset_key,
-        }
+            pm.SaveProject()
+            return {
+                "success": True,
+                "job_id": job_id,
+                "started": started,
+                "output_dir": str(output_dir.resolve()),
+                "custom_name": custom_name,
+                "preset": preset_key,
+            }
+
+        return bridge.run_locked(_do)

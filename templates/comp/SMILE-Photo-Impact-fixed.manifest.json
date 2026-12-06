@@ -1,0 +1,20 @@
+{
+  "template": "SMILE-Photo-Impact-fixed.comp",
+  "has_text": true,
+  "description": "Editorial photo-impact flash sequence with EditorialTag TextPlus and EndCardBridge background.",
+  "fields": {
+    "title": [
+      { "tool": "EditorialTag", "input": "StyledText", "type": "string" }
+    ],
+    "font": [
+      { "tool": "EditorialTag", "input": "Font", "type": "string" }
+    ],
+    "font_style": [
+      { "tool": "EditorialTag", "input": "Style", "type": "string" }
+    ],
+    "accent_color": [
+      { "tool": "EditorialTag", "input": "Color1", "type": "rgb_1" },
+      { "tool": "EndCardBridge", "input": "TopLeft", "type": "rgb_top_left" }
+    ]
+  }
+}

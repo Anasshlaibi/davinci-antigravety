@@ -1,0 +1,28 @@
+{
+  "template": "White-Friday-Arabic-Kufam.comp",
+  "has_text": true,
+  "description": "Bilingual White Friday reveal with Arabic Kufam closing words (Soon/Stay) and English wipe.",
+  "fields": {
+    "title": [
+      { "tool": "Soon", "input": "StyledText", "type": "string" }
+    ],
+    "subtitle": [
+      { "tool": "Stay", "input": "StyledText", "type": "string" }
+    ],
+    "font": [
+      { "tool": "BlackWord", "input": "Font", "type": "string" },
+      { "tool": "FridayWord", "input": "Font", "type": "string" },
+      { "tool": "WhiteWord", "input": "Font", "type": "string" },
+      { "tool": "Soon", "input": "Font", "type": "string" },
+      { "tool": "Stay", "input": "Font", "type": "string" }
+    ],
+    "font_style": [
+      { "tool": "Soon", "input": "Style", "type": "string" },
+      { "tool": "Stay", "input": "Style", "type": "string" }
+    ],
+    "accent_color": [
+      { "tool": "Soon", "input": "Color1", "type": "rgb_1" },
+      { "tool": "Stay", "input": "Color1", "type": "rgb_1" }
+    ]
+  }
+}

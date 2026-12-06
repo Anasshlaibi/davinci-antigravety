@@ -1,0 +1,47 @@
+{
+  "template": "Iris-Black-Friday-Editable.comp",
+  "has_text": true,
+  "description": "IRIS Black Friday multi-beat vertical reel overlay with 17 TextPlus cards and 9 accent ink backgrounds.",
+  "fields": {
+    "title": [
+      { "tool": "HookTitle", "input": "StyledText", "type": "string" }
+    ],
+    "subtitle": [
+      { "tool": "HookSub", "input": "StyledText", "type": "string" }
+    ],
+    "font": [
+      { "tool": "HookTitle", "input": "Font", "type": "string" },
+      { "tool": "HookSub", "input": "Font", "type": "string" },
+      { "tool": "MonthTitle", "input": "Font", "type": "string" },
+      { "tool": "MonthSub", "input": "Font", "type": "string" },
+      { "tool": "ThirtyDaysTitle", "input": "Font", "type": "string" },
+      { "tool": "ThirtyDaysSub", "input": "Font", "type": "string" },
+      { "tool": "CalendarTitle", "input": "Font", "type": "string" },
+      { "tool": "CalendarSub", "input": "Font", "type": "string" },
+      { "tool": "FridaysTitle", "input": "Font", "type": "string" },
+      { "tool": "FridaysSub", "input": "Font", "type": "string" },
+      { "tool": "FlashTitle", "input": "Font", "type": "string" },
+      { "tool": "FlashSub", "input": "Font", "type": "string" },
+      { "tool": "PricesTitle", "input": "Font", "type": "string" },
+      { "tool": "GiftsTitle", "input": "Font", "type": "string" },
+      { "tool": "GiftsSub", "input": "Font", "type": "string" },
+      { "tool": "FinalCTATitle", "input": "Font", "type": "string" },
+      { "tool": "FinalCTASub", "input": "Font", "type": "string" }
+    ],
+    "font_style": [
+      { "tool": "HookTitle", "input": "Style", "type": "string" },
+      { "tool": "HookSub", "input": "Style", "type": "string" }
+    ],
+    "accent_color": [
+      { "tool": "HookAccentInk", "input": "TopLeft", "type": "rgb_top_left" },
+      { "tool": "MonthAccentInk", "input": "TopLeft", "type": "rgb_top_left" },
+      { "tool": "ThirtyDaysAccentInk", "input": "TopLeft", "type": "rgb_top_left" },
+      { "tool": "CalendarAccentInk", "input": "TopLeft", "type": "rgb_top_left" },
+      { "tool": "FridaysAccentInk", "input": "TopLeft", "type": "rgb_top_left" },
+      { "tool": "FlashAccentInk", "input": "TopLeft", "type": "rgb_top_left" },
+      { "tool": "PricesAccentInk", "input": "TopLeft", "type": "rgb_top_left" },
+      { "tool": "GiftsAccentInk", "input": "TopLeft", "type": "rgb_top_left" },
+      { "tool": "FinalCTAAccentInk", "input": "TopLeft", "type": "rgb_top_left" }
+    ]
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "template": "Career-Managers-Morning.comp",
+  "has_text": true,
+  "description": "Devoteam Career Managers Morning intro card with logo, two text lines, and accent bar.",
+  "fields": {
+    "title": [
+      { "tool": "CareerManagersMorning", "input": "StyledText", "type": "string" }
+    ],
+    "subtitle": [
+      { "tool": "LeadWithImpact", "input": "StyledText", "type": "string" }
+    ],
+    "font": [
+      { "tool": "CareerManagersMorning", "input": "Font", "type": "string" },
+      { "tool": "LeadWithImpact", "input": "Font", "type": "string" }
+    ],
+    "font_style": [
+      { "tool": "CareerManagersMorning", "input": "Style", "type": "string" },
+      { "tool": "LeadWithImpact", "input": "Style", "type": "string" }
+    ],
+    "accent_color": [
+      { "tool": "PinkAccent", "input": "TopLeft", "type": "rgb_top_left" }
+    ]
+  }
+}

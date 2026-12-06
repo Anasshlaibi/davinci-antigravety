@@ -1,7 +1,8 @@
-"""JSON-driven timeline assembly & subtitle generation for DaVinci Resolve."""
+"""Idempotent, batched, clip-FPS-aware timeline assembly & subtitle generation."""
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -23,8 +24,39 @@ PACING_PRESETS: dict[str, dict[str, Any]] = {
 }
 
 
+def compute_plan_hash(plan: dict[str, Any]) -> str:
+    """Compute a deterministic SHA-256 hash of a timeline plan (ignoring transient flags)."""
+    clean = {k: v for k, v in plan.items() if k not in ("rebuild", "revision_notes")}
+    canonical = json.dumps(clean, sort_keys=True, ensure_ascii=False)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:16]
+
+
+def is_video_clip(mpi: Any) -> bool:
+    """Return True if a MediaPoolItem is a real video/still visual clip (not audio-only or timeline)."""
+    ctype = str(mpi.GetClipProperty("Type") or "").strip().lower()
+    if ctype in ("timeline", "audio", "sound"):
+        return False
+    res = str(mpi.GetClipProperty("Resolution") or "").strip()
+    vcodec = str(mpi.GetClipProperty("Video Codec") or "").strip()
+    if not res and not vcodec and ctype:
+        return False
+    if res in ("0x0", ""):
+        return False
+    return True
+
+
+def clip_source_fps(mpi: Any, fallback_fps: float) -> float:
+    """Read a clip's own FPS property cleanly, falling back to timeline FPS if unavailable."""
+    raw = mpi.GetClipProperty("FPS")
+    try:
+        val = float(raw)
+        return val if val > 0 else fallback_fps
+    except (TypeError, ValueError):
+        return fallback_fps
+
+
 class TimelineBuilder:
-    """Assembles Resolve timelines from a compact edit-plan.json without one-off scripts."""
+    """Assembles Resolve timelines idempotently from an edit-plan dict."""
 
     def __init__(self, bridge: ResolveBridge) -> None:
         self.bridge = bridge
@@ -39,103 +71,169 @@ class TimelineBuilder:
                 return sub
         raise RuntimeError(f"Media Pool bin '{bin_name}' not found.")
 
+    @staticmethod
+    def _has_plan_marker(tl: Any, plan_hash: str) -> bool:
+        markers = tl.GetMarkers() or {}
+        target_tag = f"plan_hash:{plan_hash}"
+        for info in markers.values():
+            if isinstance(info, dict) and info.get("customData") == target_tag:
+                return True
+        return False
+
+    @staticmethod
+    def _clear_timeline_tracks(tl: Any) -> int:
+        to_delete: list[Any] = []
+        for kind in ("video", "audio"):
+            for tr in range(1, int(tl.GetTrackCount(kind) or 0) + 1):
+                to_delete.extend(tl.GetItemListInTrack(kind, tr) or [])
+        if to_delete:
+            tl.DeleteClips(to_delete, False)
+        tl.DeleteMarkersByColor("Cyan")
+        return len(to_delete)
+
     def build_from_plan(self, plan: dict[str, Any], backup_first: bool = True) -> dict[str, Any]:
-        """Build or populate a timeline from an edit-plan dictionary."""
-        pm, proj, active_tl = self.bridge.get_project_and_timeline()
-        mp = proj.GetMediaPool()
+        """Build or update a timeline idempotently using one batched AppendToTimeline call."""
+        plan_hash = compute_plan_hash(plan)
+        rebuild = bool(plan.get("rebuild", False))
 
-        backup_info = None
-        if backup_first and active_tl:
-            backup_info = self.bridge.backup_active_timeline()
+        def _execute() -> dict[str, Any]:
+            pm, proj, active_tl = self.bridge.get_project_and_timeline()
+            mp = proj.GetMediaPool()
 
-        platform_key = plan.get("platform", "instagram_reel")
-        preset = PLATFORM_PRESETS.get(platform_key, PLATFORM_PRESETS["instagram_reel"])
-        fps = float(plan.get("fps") or preset["fps"])
-        width = int(plan.get("width") or preset["width"])
-        height = int(plan.get("height") or preset["height"])
+            platform_key = plan.get("platform", "instagram_reel")
+            preset = PLATFORM_PRESETS.get(platform_key, PLATFORM_PRESETS["instagram_reel"])
+            tl_fps = float(plan.get("fps") or preset["fps"])
+            width = int(plan.get("width") or preset["width"])
+            height = int(plan.get("height") or preset["height"])
 
-        target_bin = self._find_bin(mp, plan.get("target_bin"))
-        clips = target_bin.GetClipList() or []
-        clip_by_name = {c.GetName(): c for c in clips}
-        clip_by_id = {c.GetUniqueId(): c for c in clips}
+            tl_name = plan.get("timeline_name") or f"AI_Edit_{platform_key}"
+            tl = None
+            for i in range(1, int(proj.GetTimelineCount() or 0) + 1):
+                cand = proj.GetTimelineByIndex(i)
+                if cand and cand.GetName() == tl_name:
+                    tl = cand
+                    break
 
-        tl_name = plan.get("timeline_name") or f"AI_Edit_{platform_key}"
-        tl = None
-        for i in range(1, proj.GetTimelineCount() + 1):
-            cand = proj.GetTimelineByIndex(i)
-            if cand and cand.GetName() == tl_name:
-                tl = cand
-                break
+            if tl and self._has_plan_marker(tl, plan_hash) and not rebuild:
+                return {
+                    "success": True,
+                    "skipped": True,
+                    "reason": "plan_already_applied",
+                    "plan_hash": plan_hash,
+                    "timeline": tl.GetName(),
+                }
 
-        if not tl:
-            tl = mp.CreateEmptyTimeline(tl_name)
+            backup_info = None
+            if backup_first and (tl or active_tl):
+                proj.SetCurrentTimeline(tl or active_tl)
+                backup_info = self.bridge.backup_active_timeline()
+
             if not tl:
-                raise RuntimeError(f"Could not create timeline '{tl_name}'.")
-            tl.SetSetting("timelineResolutionWidth", str(width))
-            tl.SetSetting("timelineResolutionHeight", str(height))
-            tl.SetSetting("timelineFrameRate", str(fps))
+                tl = mp.CreateEmptyTimeline(tl_name)
+                if not tl:
+                    raise RuntimeError(f"Could not create timeline '{tl_name}'.")
+                tl.SetSetting("timelineResolutionWidth", str(width))
+                tl.SetSetting("timelineResolutionHeight", str(height))
+                tl.SetSetting("timelineFrameRate", str(tl_fps))
+            elif rebuild:
+                self._clear_timeline_tracks(tl)
 
-        proj.SetCurrentTimeline(tl)
-        self.bridge.resolve.OpenPage("edit")
+            proj.SetCurrentTimeline(tl)
+            self.bridge.resolve.OpenPage("edit")
 
-        pacing = PACING_PRESETS.get(plan.get("pacing", "fast_reel"), PACING_PRESETS["fast_reel"])
-        shots = plan.get("shots") or []
+            target_bin = self._find_bin(mp, plan.get("target_bin"))
+            all_clips = target_bin.GetClipList() or []
+            video_clips = [c for c in all_clips if is_video_clip(c)]
+            clip_by_name = {c.GetName(): c for c in all_clips}
+            clip_by_id = {c.GetUniqueId(): c for c in all_clips}
 
-        # Auto-generate shot list from bin if shots array is omitted
-        if not shots:
-            default_frames = int(round(pacing["default_sec"] * fps))
-            rec_cursor = int(tl.GetStartFrame() or 0)
-            for c in clips:
-                if c.GetClipProperty("Type") in ("Timeline",):
+            pacing = PACING_PRESETS.get(plan.get("pacing", "fast_reel"), PACING_PRESETS["fast_reel"])
+            shots = list(plan.get("shots") or [])
+
+            if not shots:
+                rec_cursor = int(tl.GetStartFrame() or 0)
+                for c in video_clips:
+                    c_fps = clip_source_fps(c, tl_fps)
+                    src_frames = max(1, int(round(pacing["default_sec"] * c_fps)))
+                    rec_frames = max(1, int(round(pacing["default_sec"] * tl_fps)))
+                    shots.append({
+                        "clip_name": c.GetName(),
+                        "source_start": 0,
+                        "source_end": src_frames - 1,
+                        "record_start": rec_cursor,
+                        "track_index": 1,
+                    })
+                    rec_cursor += rec_frames
+
+            append_specs: list[dict[str, Any]] = []
+            prop_overrides: list[dict[str, float]] = []
+
+            for shot in shots:
+                mpi = clip_by_id.get(shot.get("media_id")) or clip_by_name.get(
+                    shot.get("clip_name") or shot.get("name", "")
+                )
+                if not mpi:
                     continue
-                shots.append({
-                    "clip_name": c.GetName(),
-                    "source_start": 0,
-                    "source_end": default_frames - 1,
-                    "record_start": rec_cursor,
-                    "track_index": 1,
+                c_fps = clip_source_fps(mpi, tl_fps)
+
+                if "source_start_sec" in shot and "source_end_sec" in shot:
+                    s_start = int(round(float(shot["source_start_sec"]) * c_fps))
+                    s_end = int(round(float(shot["source_end_sec"]) * c_fps))
+                else:
+                    s_start = int(shot.get("source_start", 0))
+                    if "source_end" in shot:
+                        s_end = int(shot["source_end"])
+                    else:
+                        s_end = s_start + max(1, int(round(pacing["default_sec"] * c_fps))) - 1
+
+                spec: dict[str, Any] = {
+                    "mediaPoolItem": mpi,
+                    "startFrame": s_start,
+                    "endFrame": s_end + 1,
+                    "mediaType": int(shot.get("media_type", 1)),
+                    "trackIndex": int(shot.get("track_index", 1)),
+                }
+                if shot.get("record_start") is not None:
+                    spec["recordFrame"] = int(shot["record_start"])
+
+                append_specs.append(spec)
+                prop_overrides.append({
+                    k: float(shot[k]) for k in ("ZoomX", "ZoomY", "Pan", "Tilt") if k in shot
                 })
-                rec_cursor += default_frames
 
-        placed: list[dict[str, Any]] = []
-        for idx, shot in enumerate(shots):
-            mpi = clip_by_id.get(shot.get("media_id")) or clip_by_name.get(shot.get("clip_name") or shot.get("name", ""))
-            if not mpi:
-                continue
-            spec: dict[str, Any] = {
-                "mediaPoolItem": mpi,
-                "startFrame": int(shot.get("source_start", 0)),
-                "endFrame": int(shot.get("source_end", int(round(pacing["default_sec"] * fps)) - 1)) + 1,
-                "mediaType": int(shot.get("media_type", 1)),
-                "trackIndex": int(shot.get("track_index", 1)),
+            placed_items = mp.AppendToTimeline(append_specs) if append_specs else []
+            if append_specs and not placed_items:
+                raise RuntimeError("Batched AppendToTimeline failed.")
+
+            placed: list[dict[str, Any]] = []
+            for item, props in zip(placed_items or [], prop_overrides):
+                for pk, pv in props.items():
+                    item.SetProperty(pk, pv)
+                placed.append({
+                    "name": item.GetName(),
+                    "start": item.GetStart(),
+                    "end": item.GetEnd(),
+                })
+
+            st_frame = int(tl.GetStartFrame() or 0)
+            tl.AddMarker(st_frame, "Cyan", "AI Plan", f"hash={plan_hash}", 1, f"plan_hash:{plan_hash}")
+            pm.SaveProject()
+            self.bridge.invalidate_cache()
+
+            return {
+                "success": True,
+                "skipped": False,
+                "rebuilt": rebuild,
+                "plan_hash": plan_hash,
+                "timeline": tl.GetName(),
+                "resolution": f"{width}x{height}",
+                "fps": tl_fps,
+                "placed_shots": len(placed),
+                "shots": placed,
+                "backup": backup_info,
             }
-            if shot.get("record_start") is not None:
-                spec["recordFrame"] = int(shot["record_start"])
 
-            items = mp.AppendToTimeline([spec])
-            if not items:
-                raise RuntimeError(f"AppendToTimeline failed on shot #{idx}: {mpi.GetName()}")
-            item = items[0]
-            for prop_k in ("ZoomX", "ZoomY", "Pan", "Tilt"):
-                if prop_k in shot:
-                    item.SetProperty(prop_k, float(shot[prop_k]))
-            placed.append({
-                "name": item.GetName(),
-                "start": item.GetStart(),
-                "end": item.GetEnd(),
-                "track": spec["trackIndex"],
-            })
-
-        pm.SaveProject()
-        return {
-            "success": True,
-            "timeline": tl.GetName(),
-            "resolution": f"{width}x{height}",
-            "fps": fps,
-            "placed_shots": len(placed),
-            "shots": placed,
-            "backup": backup_info,
-        }
+        return self.bridge.run_locked(_execute)
 
     @staticmethod
     def _format_srt_time(seconds: float) -> str:
@@ -153,7 +251,7 @@ class TimelineBuilder:
         out_path: Path,
         words_per_cue: int = 4,
     ) -> Path:
-        """Split a script or voiceover text into evenly paced .srt subtitle cues."""
+        """Offline even-spacing fallback .srt generator (used only when ASR is unavailable)."""
         words = [w for w in re.split(r"\s+", script_text.strip()) if w]
         if not words:
             out_path.write_text("", encoding="utf-8")

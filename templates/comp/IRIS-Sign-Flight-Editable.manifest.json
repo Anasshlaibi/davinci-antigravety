@@ -1,0 +1,18 @@
+{
+  "template": "IRIS-Sign-Flight-Editable.comp",
+  "has_text": false,
+  "description": "Animated 3-part logo sign flight with SoftGlow energy and light sweep (no TextPlus nodes; exposes logo Loader clip, glow gain, and canvas color).",
+  "fields": {
+    "logo_path": [
+      { "tool": "OFFICIAL_LOGO_ARTWORK", "input": "Filename", "type": "clip_filename" }
+    ],
+    "glow_gain": [
+      { "tool": "SIGN_ENERGY_IRIS", "input": "Gain", "type": "number" },
+      { "tool": "SIGN_ENERGY_MA", "input": "Gain", "type": "number" },
+      { "tool": "SIGN_ENERGY_SLOGAN", "input": "Gain", "type": "number" }
+    ],
+    "accent_color": [
+      { "tool": "TRANSPARENT_CANVAS", "input": "TopLeft", "type": "rgb_top_left" }
+    ]
+  }
+}

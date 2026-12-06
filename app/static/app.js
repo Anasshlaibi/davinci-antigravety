@@ -69,21 +69,50 @@ function fillSelect(selectEl, items, valueKey, labelKey, emptyLabel) {
 }
 
 function renderClientSummary(profile) {
+  const container = $("client-summary");
+  container.textContent = "";
   if (!profile) {
-    $("client-summary").innerHTML = "Select a client brand to auto-load defaults.";
+    container.textContent = "Select a client brand to auto-load defaults.";
     return;
   }
-  const primary = profile.brand_colors?.primary || "#FF8A16";
+
+  const rawColor = String(profile.brand_colors?.primary || "#FF8A16");
+  const safeColor = /^#[0-9a-fA-F]{6}$/.test(rawColor) ? rawColor : "#FF8A16";
   const pr = profile.pacing_rules || {};
   const stats = profile.learned_stats || {};
   const prefs = profile.learned_preferences || [];
-  $("client-summary").innerHTML = `
-    <div><span class="swatch" style="background:${primary}"></span><strong>${profile.client_name}</strong></div>
-    <div>Font: <strong>${profile.primary_font}</strong> · Aspect: <strong>${profile.target_aspect_ratio}</strong></div>
-    <div>DRX: <strong>${profile.default_drx || "None"}</strong></div>
-    <div>Pacing: <strong>${pr.avg_cut_sec || "—"}s</strong> (${pr.cuts_per_minute || "—"} cuts/m) · SFX: <strong>${pr.sfx_intensity || "—"}</strong></div>
-    <div>Learned runs: <strong>${stats.samples_analyzed || 0}</strong> · Rules: <strong>${prefs.length}</strong></div>
-  `;
+
+  const row1 = document.createElement("div");
+  const swatch = document.createElement("span");
+  swatch.className = "swatch";
+  swatch.style.backgroundColor = safeColor;
+  const nameEl = document.createElement("strong");
+  nameEl.textContent = profile.client_name || profile.client_id || "Client";
+  row1.appendChild(swatch);
+  row1.appendChild(nameEl);
+
+  const makeRow = (pairs) => {
+    const div = document.createElement("div");
+    pairs.forEach(([label, val], idx) => {
+      if (idx > 0) div.appendChild(document.createTextNode(" · "));
+      div.appendChild(document.createTextNode(`${label}: `));
+      const strong = document.createElement("strong");
+      strong.textContent = String(val ?? "—");
+      div.appendChild(strong);
+    });
+    return div;
+  };
+
+  container.appendChild(row1);
+  container.appendChild(makeRow([["Font", profile.primary_font], ["Aspect", profile.target_aspect_ratio]]));
+  container.appendChild(makeRow([["DRX", profile.default_drx || "None"]]));
+  container.appendChild(
+    makeRow([
+      ["Pacing", `${pr.avg_cut_sec || "—"}s (${pr.cuts_per_minute || "—"} cuts/m)`],
+      ["SFX", pr.sfx_intensity || "—"],
+    ])
+  );
+  container.appendChild(makeRow([["Learned runs", stats.samples_analyzed || 0], ["Rules", prefs.length]]));
 }
 
 function applyClientProfileDefaults(clientId) {
@@ -248,7 +277,7 @@ async function backupTimeline() {
 }
 
 async function executeDirect() {
-  log("Executing in DaVinci Resolve...");
+  log("Queueing Resolve job...");
   const payload = {
     project_name: $("project-select").value || "default-session",
     run_assembly: $("chk-assembly").checked,
@@ -264,9 +293,28 @@ async function executeDirect() {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
-  const data = await res.json();
-  log(data);
-  await refreshState();
+  const queued = await res.json();
+  if (!res.ok) {
+    log(queued);
+    return;
+  }
+  if (!queued.job_id) {
+    log(queued);
+    await refreshState();
+    return;
+  }
+  log(`Job ${queued.job_id} queued...`);
+  for (let i = 0; i < 120; i++) {
+    await new Promise((r) => setTimeout(r, 750));
+    const jr = await fetch(`/api/jobs/${encodeURIComponent(queued.job_id)}`);
+    const job = await jr.json();
+    if (job.status === "completed" || job.status === "failed") {
+      log(job);
+      await refreshState();
+      return;
+    }
+    log(`Job ${queued.job_id}: ${job.status}...`);
+  }
 }
 
 async function copyLeanPrompt() {

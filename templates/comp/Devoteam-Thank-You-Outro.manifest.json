@@ -1,0 +1,27 @@
+{
+  "template": "Devoteam-Thank-You-Outro.comp",
+  "has_text": true,
+  "description": "Devoteam corporate closing outro with dedication, two body lines, thank-you headline, footer, and accent bar.",
+  "fields": {
+    "title": [
+      { "tool": "ThankYou", "input": "StyledText", "type": "string" }
+    ],
+    "subtitle": [
+      { "tool": "Dedication", "input": "StyledText", "type": "string" }
+    ],
+    "font": [
+      { "tool": "Dedication", "input": "Font", "type": "string" },
+      { "tool": "FirstLine", "input": "Font", "type": "string" },
+      { "tool": "SecondLine", "input": "Font", "type": "string" },
+      { "tool": "ThankYou", "input": "Font", "type": "string" },
+      { "tool": "Footer", "input": "Font", "type": "string" }
+    ],
+    "font_style": [
+      { "tool": "Dedication", "input": "Style", "type": "string" },
+      { "tool": "ThankYou", "input": "Style", "type": "string" }
+    ],
+    "accent_color": [
+      { "tool": "PinkAccent", "input": "TopLeft", "type": "rgb_top_left" }
+    ]
+  }
+}
