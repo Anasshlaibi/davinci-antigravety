@@ -141,6 +141,9 @@ def _run_execute_pipeline(req: ExecuteReq, proj_slug: str) -> dict[str, Any]:
             fallback_script=cfg.get("script_text", ""),
             fallback_duration_s=float(cfg.get("duration_s", 30.0)),
             import_to_resolve=bool(req.run_assembly),
+            device=cfg.get("asr_device", "cpu"),
+            compute_type=cfg.get("asr_compute_type", "int8"),
+            use_existing_transcript=bool(cfg.get("use_existing_transcript", False)),
         )
 
     if cfg.get("music_path") and dialogue_audio and dialogue_audio.exists():

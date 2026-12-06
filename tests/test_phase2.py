@@ -80,15 +80,15 @@ def _make_tone_wav(out_path: Path, freq: int = 220, duration: float = 2.0, amp: 
 
 
 def test_shape_rtl_text_and_cue_modes():
-    """RTL Arabic/Darija text is wrapped with RLE/PDF while English is untouched."""
+    """Logical-order Unicode is preserved without RLE/bidi wrapping for Arabic/Darija and English."""
     arabic = "مرحبا بكم في المغرب"
-    shaped = shape_rtl_text(arabic, language="Darija", apply_bidi=True)
-    assert shaped.startswith("\u202b")
-    assert shaped.endswith("\u202c")
-    assert arabic in shaped
+    shaped = shape_rtl_text(arabic, language="Darija")
+    assert shaped == arabic
+    assert "\u202b" not in shaped
+    assert "\u202c" not in shaped
 
     english = "Hello world"
-    assert shape_rtl_text(english, language="English", apply_bidi=True) == english
+    assert shape_rtl_text(english, language="English") == english
 
     words = [
         {"word": "First", "start": 0.0, "end": 0.3},

@@ -1,7 +1,8 @@
-"""Local faster-whisper ASR subtitles, RTL/Darija shaping, and Resolve SRT import."""
+"""Local faster-whisper ASR subtitles, script alignment, transcript.json, and Resolve SRT import."""
 
 from __future__ import annotations
 
+import difflib
 import json
 import os
 import re
@@ -14,9 +15,10 @@ from .resolve_bridge import ResolveBridge
 
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
-DEFAULT_ASR_VENV_PY = ROOT_DIR / ".venv-iris-asr" / "Scripts" / "python.exe"
+_VENV_BIN = Path("Scripts/python.exe") if os.name == "nt" else Path("bin/python")
+DEFAULT_ASR_VENV_PY = ROOT_DIR / ".venv-iris-asr" / _VENV_BIN
 
-_ASR_MODEL_CACHE: dict[str, Any] = {}
+_ASR_MODEL_CACHE: dict[tuple[str, str, str], Any] = {}
 
 LANG_CODE_MAP = {
     "arabic": "ar",
@@ -26,31 +28,9 @@ LANG_CODE_MAP = {
 }
 
 
-def _has_arabic_chars(text: str) -> bool:
-    return bool(re.search(r"[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]", text))
-
-
-def shape_rtl_text(text: str, language: str | None = None, apply_bidi: bool = True) -> str:
-    """Apply optional Arabic reshaper/bidi or safe Unicode RLE/PDF wrapping for RTL cues."""
-    lang_l = (language or "").strip().lower()
-    is_rtl = lang_l in ("arabic", "ar") or _has_arabic_chars(text)
-    if not is_rtl or not text.strip():
-        return text
-
-    if apply_bidi:
-        try:
-            import arabic_reshaper  # type: ignore
-            from bidi.algorithm import get_display  # type: ignore
-
-            return get_display(arabic_reshaper.reshape(text))
-        except ImportError:
-            pass
-
-    # Fallback: wrap with Unicode RLE (\u202b) ... PDF (\u202c) so punctuation & Latin tokens order cleanly
-    stripped = text.strip()
-    if not stripped.startswith("\u202b"):
-        return f"\u202b{stripped}\u202c"
-    return stripped
+def shape_rtl_text(text: str, language: str | None = None, apply_bidi: bool = False) -> str:
+    """Return clean logical-order UTF-8 text (Resolve handles RTL natively)."""
+    return re.sub(r"\s+", " ", text).strip()
 
 
 def format_srt_time(seconds: float) -> str:
@@ -65,7 +45,7 @@ class SubtitleEngine:
     """Generates word/phrase .srt subtitles via local faster-whisper and imports into Resolve."""
 
     def __init__(self, asr_python: Path | None = None) -> None:
-        env_py = os.environ.get("ASR_PYTHON")
+        env_py = os.environ.get("RESOLVE_ASR_PYTHON") or os.environ.get("ASR_PYTHON")
         if env_py:
             self.asr_python = Path(env_py)
         elif asr_python is not None:
@@ -74,18 +54,21 @@ class SubtitleEngine:
             self.asr_python = DEFAULT_ASR_VENV_PY
 
     @staticmethod
-    def _get_inprocess_model(model_size: str) -> Any:
-        if model_size not in _ASR_MODEL_CACHE:
+    def _get_inprocess_model(model_size: str, device: str = "cpu", compute_type: str = "int8") -> Any:
+        key = (model_size, device, compute_type)
+        if key not in _ASR_MODEL_CACHE:
             from faster_whisper import WhisperModel  # type: ignore
 
-            _ASR_MODEL_CACHE[model_size] = WhisperModel(model_size, device="cpu", compute_type="int8")
-        return _ASR_MODEL_CACHE[model_size]
+            _ASR_MODEL_CACHE[key] = WhisperModel(model_size, device=device, compute_type=compute_type)
+        return _ASR_MODEL_CACHE[key]
 
     def transcribe_words(
         self,
         audio_path: Path,
         model_size: str = "small",
         language: str | None = None,
+        device: str = "cpu",
+        compute_type: str = "int8",
     ) -> list[dict[str, Any]]:
         """Extract word-level timestamps using local faster-whisper (in-process or .venv-iris-asr)."""
         if not audio_path.exists():
@@ -93,9 +76,8 @@ class SubtitleEngine:
 
         lang_code = LANG_CODE_MAP.get((language or "").strip().lower())
 
-        # Try in-process first
         try:
-            model = self._get_inprocess_model(model_size)
+            model = self._get_inprocess_model(model_size, device=device, compute_type=compute_type)
             segments, _ = model.transcribe(str(audio_path), language=lang_code, word_timestamps=True)
             words: list[dict[str, Any]] = []
             for seg in segments:
@@ -107,7 +89,6 @@ class SubtitleEngine:
         except ImportError:
             pass
 
-        # Subprocess fallback into .venv-iris-asr (keeps main FastAPI/conda env clean)
         if not self.asr_python.exists():
             raise RuntimeError(
                 f"faster-whisper is not installed in {sys.executable} and ASR venv not found at {self.asr_python}"
@@ -115,7 +96,7 @@ class SubtitleEngine:
 
         code = (
             "import json, sys; from faster_whisper import WhisperModel; "
-            "m = WhisperModel(sys.argv[2], device='cpu', compute_type='int8'); "
+            "m = WhisperModel(sys.argv[2], device=sys.argv[4], compute_type=sys.argv[5]); "
             "lang = sys.argv[3] if sys.argv[3] != 'None' else None; "
             "segs, _ = m.transcribe(sys.argv[1], language=lang, word_timestamps=True); "
             "out = [{'word': w.word.strip(), 'start': float(w.start), 'end': float(w.end)} "
@@ -123,13 +104,53 @@ class SubtitleEngine:
             "print(json.dumps(out, ensure_ascii=False))"
         )
         proc = subprocess.run(
-            [str(self.asr_python), "-c", code, str(audio_path), model_size, str(lang_code)],
+            [str(self.asr_python), "-c", code, str(audio_path), model_size, str(lang_code), device, compute_type],
             capture_output=True,
             text=True,
             encoding="utf-8",
             check=True,
         )
         return json.loads(proc.stdout.strip() or "[]")
+
+    @staticmethod
+    def align_script_to_words(script_text: str, asr_words: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Force-align known script_text tokens onto ASR word timestamps via SequenceMatcher."""
+        script_tokens = [t for t in re.split(r"\s+", script_text.strip()) if t]
+        if not script_tokens:
+            return asr_words
+        if not asr_words:
+            return []
+
+        asr_tokens = [str(w["word"]).strip().lower() for w in asr_words]
+        scr_lower = [t.lower() for t in script_tokens]
+        sm = difflib.SequenceMatcher(None, asr_tokens, scr_lower)
+
+        aligned: list[dict[str, Any]] = []
+        total_start = float(asr_words[0]["start"])
+        total_end = float(asr_words[-1]["end"])
+
+        for tag, i1, i2, j1, j2 in sm.get_opcodes():
+            if tag == "delete":
+                continue
+            seg_tokens = script_tokens[j1:j2]
+            if not seg_tokens:
+                continue
+            if i2 > i1:
+                t_start = float(asr_words[i1]["start"])
+                t_end = float(asr_words[i2 - 1]["end"])
+            else:
+                prev_end = aligned[-1]["end"] if aligned else total_start
+                next_start = float(asr_words[i1]["start"]) if i1 < len(asr_words) else total_end
+                t_start = prev_end
+                t_end = max(prev_end + 0.12 * len(seg_tokens), next_start)
+
+            step = max(0.08, (t_end - t_start) / len(seg_tokens))
+            for k, tok in enumerate(seg_tokens):
+                ws = round(t_start + k * step, 3)
+                we = round(t_start + (k + 1) * step, 3)
+                aligned.append({"word": tok, "start": ws, "end": we})
+
+        return aligned
 
     @staticmethod
     def build_cues(
@@ -213,16 +234,17 @@ class SubtitleEngine:
         step = max(0.4, total_duration_s / max(1, len(chunks)))
         cues = []
         for idx, chunk in enumerate(chunks):
-            t0 = idx * step
-            t1 = max(t0 + 0.35, min(total_duration_s, (idx + 1) * step - 0.04))
-            cues.append({"start": t0, "end": t1, "text": shape_rtl_text(chunk, language=language)})
-
+            cues.append({
+                "start": idx * step,
+                "end": (idx + 1) * step,
+                "text": shape_rtl_text(chunk, language=language),
+            })
         cls.write_srt(cues, out_path)
         return {"mode": "even_fallback", "cue_count": len(cues), "srt_path": str(out_path)}
 
     @staticmethod
-    def import_srt_to_resolve(bridge: ResolveBridge, srt_path: Path) -> dict[str, Any]:
-        """Import an .srt file into Resolve's Media Pool and attempt guarded subtitle-track append."""
+    def import_srt_to_resolve(bridge: ResolveBridge, srt_path: Path, track_index: int = 1) -> dict[str, Any]:
+        """Import an .srt file into Resolve's Media Pool and append to a subtitle track."""
         if not srt_path.exists():
             raise FileNotFoundError(f"SRT file not found: {srt_path}")
 
@@ -236,25 +258,27 @@ class SubtitleEngine:
                 return {
                     "imported_to_media_pool": False,
                     "appended_to_subtitle_track": False,
+                    "subtitle_track": None,
+                    "record_frame": None,
+                    "landed": "failed",
                     "srt_path": str(srt_path),
                 }
 
             srt_mpi = imported[0]
-            appended = False
-            try:
-                if int(tl.GetTrackCount("subtitle") or 0) < 1:
-                    tl.AddTrack("subtitle")
-                res = mp.AppendToTimeline([
-                    {"mediaPoolItem": srt_mpi, "trackIndex": 1, "recordFrame": int(tl.GetStartFrame() or 0)}
-                ])
-                appended = bool(res)
-            except Exception:
-                appended = False
-
+            while int(tl.GetTrackCount("subtitle") or 0) < track_index:
+                tl.AddTrack("subtitle")
+            rec_frame = int(tl.GetStartFrame() or 0)
+            res = mp.AppendToTimeline([
+                {"mediaPoolItem": srt_mpi, "trackIndex": track_index, "recordFrame": rec_frame}
+            ])
+            appended = bool(res)
             pm.SaveProject()
             return {
                 "imported_to_media_pool": True,
                 "appended_to_subtitle_track": appended,
+                "subtitle_track": track_index if appended else None,
+                "record_frame": rec_frame if appended else None,
+                "landed": f"S{track_index} @ frame {rec_frame}" if appended else "media_pool_only",
                 "srt_path": str(srt_path),
                 "clip_name": srt_mpi.GetName(),
             }
@@ -273,20 +297,51 @@ class SubtitleEngine:
         fallback_script: str = "",
         fallback_duration_s: float = 30.0,
         import_to_resolve: bool = True,
+        device: str = "cpu",
+        compute_type: str = "int8",
+        transcript_path: Path | None = None,
+        use_existing_transcript: bool = False,
     ) -> dict[str, Any]:
-        """Run local faster-whisper ASR (or explicit even fallback) and import SRT into Resolve."""
-        if audio_path and audio_path.exists():
-            words = self.transcribe_words(audio_path, model_size=model_size, language=language)
-            cues = self.build_cues(
-                words,
-                cue_mode=cue_mode,
-                language=language,
-                subtitle_style=subtitle_style,
-            )
+        """Run local faster-whisper ASR (with optional script alignment + editable transcript.json)."""
+        t_path = transcript_path or out_path.with_name("transcript.json")
+        if use_existing_transcript and t_path.exists():
+            loaded = json.loads(t_path.read_text(encoding="utf-8"))
+            words = list(loaded.get("words") or [])
+            cues = self.build_cues(words, cue_mode=cue_mode, language=language, subtitle_style=subtitle_style)
             self.write_srt(cues, out_path)
             report: dict[str, Any] = {
-                "mode": "asr_faster_whisper",
+                "mode": "edited_transcript",
+                "transcript_path": str(t_path),
+                "cue_mode": cue_mode,
+                "word_count": len(words),
+                "cue_count": len(cues),
+                "srt_path": str(out_path),
+            }
+        elif audio_path and audio_path.exists():
+            words = self.transcribe_words(
+                audio_path,
+                model_size=model_size,
+                language=language,
+                device=device,
+                compute_type=compute_type,
+            )
+            aligned = False
+            if fallback_script.strip():
+                words = self.align_script_to_words(fallback_script, words)
+                aligned = True
+            t_path.parent.mkdir(parents=True, exist_ok=True)
+            t_path.write_text(
+                json.dumps({"language": language, "aligned_to_script": aligned, "words": words}, indent=2, ensure_ascii=False),
+                encoding="utf-8",
+            )
+            cues = self.build_cues(words, cue_mode=cue_mode, language=language, subtitle_style=subtitle_style)
+            self.write_srt(cues, out_path)
+            report = {
+                "mode": "asr_script_aligned" if aligned else "asr_faster_whisper",
                 "model_size": model_size,
+                "device": device,
+                "compute_type": compute_type,
+                "transcript_path": str(t_path),
                 "cue_mode": cue_mode,
                 "word_count": len(words),
                 "cue_count": len(cues),
@@ -300,5 +355,9 @@ class SubtitleEngine:
         if import_to_resolve and bridge is not None and bridge.resolve is not None:
             report["resolve_import"] = self.import_srt_to_resolve(bridge, out_path)
         else:
-            report["resolve_import"] = {"imported_to_media_pool": False, "appended_to_subtitle_track": False}
+            report["resolve_import"] = {
+                "imported_to_media_pool": False,
+                "appended_to_subtitle_track": False,
+                "landed": "skipped",
+            }
         return report

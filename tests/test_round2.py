@@ -298,3 +298,73 @@ def test_item5_job_cap_and_worker_logging(tmp_path: Path):
     statuses = {(e["job_id"], e["status"]) for e in logs}
     assert (j_ok["job_id"], "completed") in statuses
     assert (j_fail["job_id"], "failed") in statuses
+
+
+def test_item6_subtitles_logical_unicode_alignment_transcript_env_and_resolve_landing(tmp_path: Path, monkeypatch):
+    import json
+    from unittest.mock import patch
+    from core.subtitles import SubtitleEngine, shape_rtl_text
+    from tests.test_phase2 import _enable_import_and_tracks
+
+    # 1. Logical-order Unicode (no RLE/bidi)
+    assert shape_rtl_text("  مرحبا   بكم  ", language="Darija") == "مرحبا بكم"
+
+    # 2. RESOLVE_ASR_PYTHON env var honored
+    monkeypatch.setenv("RESOLVE_ASR_PYTHON", str(tmp_path / "custom-python"))
+    eng = SubtitleEngine()
+    assert eng.asr_python == tmp_path / "custom-python"
+
+    # 3. Forced alignment of script_text + editable transcript.json + device/compute_type + landed report
+    audio = tmp_path / "voice.wav"
+    audio.write_bytes(b"RIFF")
+    srt_out = tmp_path / "subs.srt"
+    t_out = tmp_path / "transcript.json"
+
+    mocked_asr = [
+        {"word": "marhaba", "start": 0.0, "end": 0.4},
+        {"word": "bikoum", "start": 0.45, "end": 0.9},
+        {"word": "f", "start": 0.95, "end": 1.1},
+        {"word": "town", "start": 1.15, "end": 1.5},
+    ]
+    bridge, proj = make_fake_bridge([])
+    _enable_import_and_tracks(proj)
+
+    with patch.object(SubtitleEngine, "transcribe_words", return_value=mocked_asr) as m_tr:
+        res = eng.generate_and_import(
+            bridge=bridge,
+            audio_path=audio,
+            out_path=srt_out,
+            model_size="medium",
+            device="cuda",
+            compute_type="float16",
+            language="Darija",
+            fallback_script="Marhaba bikom f Town Team",
+            transcript_path=t_out,
+            import_to_resolve=True,
+        )
+
+    m_tr.assert_called_once()
+    assert m_tr.call_args.kwargs["device"] == "cuda"
+    assert m_tr.call_args.kwargs["compute_type"] == "float16"
+    assert m_tr.call_args.kwargs["model_size"] == "medium"
+    assert res["mode"] == "asr_script_aligned"
+    assert t_out.exists()
+    assert "Town Team" in srt_out.read_text(encoding="utf-8")
+    assert res["resolve_import"]["landed"].startswith("S1 @ frame ")
+
+    # 4. Edit transcript.json and re-run with use_existing_transcript=True (no ASR call)
+    data = json.loads(t_out.read_text(encoding="utf-8"))
+    data["words"][-1]["word"] = "TEAM!"
+    t_out.write_text(json.dumps(data), encoding="utf-8")
+
+    with patch.object(SubtitleEngine, "transcribe_words", side_effect=AssertionError("Should not re-run ASR")):
+        res2 = eng.generate_and_import(
+            bridge=bridge,
+            audio_path=audio,
+            out_path=srt_out,
+            transcript_path=t_out,
+            use_existing_transcript=True,
+            import_to_resolve=False,
+        )
+    assert res2["mode"] == "edited_transcript"
+    assert "TEAM!" in srt_out.read_text(encoding="utf-8")
