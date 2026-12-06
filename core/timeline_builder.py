@@ -27,9 +27,23 @@ PACING_PRESETS: dict[str, dict[str, Any]] = {
 }
 
 
+ASSEMBLY_HASH_KEYS: tuple[str, ...] = (
+    "platform",
+    "fps",
+    "width",
+    "height",
+    "target_bin",
+    "pacing",
+    "shots",
+    "snap_to_beat",
+    "music_path",
+    "timeline_name",
+)
+
+
 def compute_plan_hash(plan: dict[str, Any]) -> str:
-    """Compute a deterministic SHA-256 hash of a timeline plan (ignoring transient flags)."""
-    clean = {k: v for k, v in plan.items() if k not in ("rebuild", "revision_notes")}
+    """Compute a deterministic SHA-256 hash of assembly-relevant plan keys only."""
+    clean = {k: plan[k] for k in ASSEMBLY_HASH_KEYS if k in plan}
     canonical = json.dumps(clean, sort_keys=True, ensure_ascii=False)
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:16]
 
@@ -75,13 +89,18 @@ class TimelineBuilder:
         raise RuntimeError(f"Media Pool bin '{bin_name}' not found.")
 
     @staticmethod
-    def _has_plan_marker(tl: Any, plan_hash: str) -> bool:
+    def _get_plan_marker_hash(tl: Any) -> str | None:
         markers = tl.GetMarkers() or {}
-        target_tag = f"plan_hash:{plan_hash}"
         for info in markers.values():
-            if isinstance(info, dict) and info.get("customData") == target_tag:
-                return True
-        return False
+            if isinstance(info, dict):
+                cd = str(info.get("customData") or "")
+                if cd.startswith("plan_hash:"):
+                    return cd.split("plan_hash:", 1)[1]
+        return None
+
+    @staticmethod
+    def _has_plan_marker(tl: Any, plan_hash: str) -> bool:
+        return TimelineBuilder._get_plan_marker_hash(tl) == plan_hash
 
     @staticmethod
     def _clear_timeline_tracks(tl: Any) -> int:
@@ -118,11 +137,22 @@ class TimelineBuilder:
                     tl = cand
                     break
 
-            if tl and self._has_plan_marker(tl, plan_hash) and not rebuild:
+            existing_hash = self._get_plan_marker_hash(tl) if tl else None
+            if tl and existing_hash == plan_hash and not rebuild:
                 return {
                     "success": True,
                     "skipped": True,
                     "reason": "plan_already_applied",
+                    "plan_hash": plan_hash,
+                    "timeline": tl.GetName(),
+                }
+            if tl and existing_hash is not None and existing_hash != plan_hash and not rebuild:
+                return {
+                    "success": False,
+                    "skipped": True,
+                    "plan_changed": True,
+                    "reason": "plan_changed: pass rebuild",
+                    "previous_plan_hash": existing_hash,
                     "plan_hash": plan_hash,
                     "timeline": tl.GetName(),
                 }
