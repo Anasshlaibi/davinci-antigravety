@@ -126,6 +126,15 @@ class ResolveBridge:
     def resolve(self) -> Any | None:
         return self._resolve or self.connect()
 
+    def is_connected(self, attempt_connect: bool = False) -> bool:
+        """Return True if a live Resolve handle is attached (optionally attempting connect)."""
+        with self._lock:
+            if self._resolve is not None:
+                return True
+            if attempt_connect:
+                return self.connect() is not None
+            return False
+
     def get_project_and_timeline(self) -> tuple[Any, Any, Any]:
         """Return (project_manager, project, timeline). Raises RuntimeError if unavailable."""
         r = self.resolve
@@ -138,17 +147,39 @@ class ResolveBridge:
         tl = proj.GetCurrentTimeline()
         return pm, proj, tl
 
+    def get_version_info(self) -> dict[str, Any]:
+        """Return Resolve product/version info if connected, safely handling minimal mocks."""
+        with self._lock:
+            r = self._resolve
+            if not r:
+                return {"connected": False, "product": None, "version": None}
+            prod = r.GetProductName() if hasattr(r, "GetProductName") else None
+            ver = r.GetVersionString() if hasattr(r, "GetVersionString") else None
+            return {
+                "connected": True,
+                "product": str(prod) if isinstance(prod, str) else None,
+                "version": str(ver) if isinstance(ver, str) else None,
+            }
+
     def list_bins(self, proj: Any) -> list[dict[str, Any]]:
-        """Return Media Pool folders with clip counts."""
+        """Recursively return Media Pool folders with clip counts and folder paths."""
         mp = proj.GetMediaPool()
         root = mp.GetRootFolder()
-        bins = [{"name": root.GetName(), "clip_count": len(root.GetClipList() or []), "is_root": True}]
-        for sub in root.GetSubFolderList() or []:
+        bins: list[dict[str, Any]] = []
+
+        def _walk(folder: Any, prefix: str, is_root: bool) -> None:
+            fname = folder.GetName()
+            fpath = fname if not prefix else f"{prefix}/{fname}"
             bins.append({
-                "name": sub.GetName(),
-                "clip_count": len(sub.GetClipList() or []),
-                "is_root": False,
+                "name": fname,
+                "path": fpath,
+                "clip_count": len(folder.GetClipList() or []),
+                "is_root": is_root,
             })
+            for sub in folder.GetSubFolderList() or []:
+                _walk(sub, fpath, False)
+
+        _walk(root, "", True)
         return bins
 
     def get_live_state(self, force_refresh: bool = False) -> dict[str, Any]:

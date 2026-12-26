@@ -9,6 +9,8 @@ from typing import Any
 
 import numpy as np
 
+DEFAULT_FFMPEG_TIMEOUT_S = 120
+
 
 class BeatDetector:
     """Detects musical beats and speech silences locally for snap-to-beat timeline assembly."""
@@ -25,6 +27,7 @@ class BeatDetector:
             ],
             capture_output=True,
             check=True,
+            timeout=DEFAULT_FFMPEG_TIMEOUT_S,
         )
         return np.frombuffer(proc.stdout, dtype=np.float32)
 
@@ -99,6 +102,7 @@ class BeatDetector:
             text=True,
             encoding="utf-8",
             errors="ignore",
+            timeout=DEFAULT_FFMPEG_TIMEOUT_S,
         )
         silences: list[dict[str, float]] = []
         cur_start: float | None = None

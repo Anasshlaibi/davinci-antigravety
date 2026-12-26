@@ -79,12 +79,51 @@ class TimelineBuilder:
     @staticmethod
     def _find_bin(mp: Any, bin_name: str | None) -> Any:
         root = mp.GetRootFolder()
-        if not bin_name or bin_name == root.GetName():
+        if not bin_name or bin_name.lower() == root.GetName().lower():
             return root
-        for sub in root.GetSubFolderList() or []:
-            if sub.GetName().lower() == bin_name.lower():
-                return sub
-        raise RuntimeError(f"Media Pool bin '{bin_name}' not found.")
+        target_l = bin_name.strip().lower()
+
+        def _search(folder: Any, prefix: str) -> Any | None:
+            fname = folder.GetName()
+            fpath = fname if not prefix else f"{prefix}/{fname}"
+            if fname.lower() == target_l or fpath.lower() == target_l:
+                return folder
+            for sub in folder.GetSubFolderList() or []:
+                hit = _search(sub, fpath)
+                if hit is not None:
+                    return hit
+            return None
+
+        found = _search(root, "")
+        if found is None:
+            raise RuntimeError(f"Media Pool bin '{bin_name}' not found.")
+        return found
+
+    @staticmethod
+    def verify_timeline_against_plan(
+        tl: Any,
+        expected_shots: list[dict[str, Any]],
+    ) -> dict[str, Any]:
+        """Read back V1 items from Resolve and verify count and clip names match the executed plan."""
+        actual_items = tl.GetItemListInTrack("video", 1) or []
+        expected_v1 = [s for s in expected_shots if int(s.get("track_index", 1)) == 1]
+        mismatches: list[str] = []
+
+        if len(actual_items) != len(expected_v1):
+            mismatches.append(f"V1 clip count mismatch: expected {len(expected_v1)}, found {len(actual_items)}.")
+
+        for idx, (exp, act) in enumerate(zip(expected_v1, actual_items)):
+            exp_name = str(exp.get("clip_name") or exp.get("name") or "")
+            act_name = str(act.GetName() or "")
+            if exp_name and act_name and exp_name != act_name:
+                mismatches.append(f"Slot #{idx}: expected clip '{exp_name}', found '{act_name}'.")
+
+        return {
+            "verified": len(mismatches) == 0,
+            "expected_v1_count": len(expected_v1),
+            "actual_v1_count": len(actual_items),
+            "mismatches": mismatches,
+        }
 
     @staticmethod
     def _get_plan_marker_hash(tl: Any) -> str | None:
@@ -116,7 +155,12 @@ class TimelineBuilder:
                     tl.DeleteMarkerByCustomData(cd)
         return len(to_delete)
 
-    def build_from_plan(self, plan: dict[str, Any], backup_first: bool = True) -> dict[str, Any]:
+    def build_from_plan(
+        self,
+        plan: dict[str, Any],
+        backup_first: bool = True,
+        strict_missing_clips: bool = False,
+    ) -> dict[str, Any]:
         """Build or update a timeline idempotently using one batched AppendToTimeline call."""
         EditPlanSchema.model_validate(plan)
         plan_hash = compute_plan_hash(plan)
@@ -173,14 +217,24 @@ class TimelineBuilder:
                 backup_info = self.bridge.backup_active_timeline()
 
             if not tl:
+                # Set project defaults when no timelines exist yet so CreateEmptyTimeline inherits FPS/resolution
+                if int(proj.GetTimelineCount() or 0) == 0:
+                    proj.SetSetting("timelineFrameRate", str(tl_fps))
+                    proj.SetSetting("timelineResolutionWidth", str(width))
+                    proj.SetSetting("timelineResolutionHeight", str(height))
                 tl = mp.CreateEmptyTimeline(tl_name)
                 if not tl:
                     raise RuntimeError(f"Could not create timeline '{tl_name}'.")
+                tl.SetSetting("useCustomSettings", "1")
                 tl.SetSetting("timelineResolutionWidth", str(width))
                 tl.SetSetting("timelineResolutionHeight", str(height))
                 tl.SetSetting("timelineFrameRate", str(tl_fps))
             elif rebuild:
                 self._clear_timeline_tracks(tl)
+
+            # Read back the actual timeline FPS and start frame Resolve accepted
+            actual_tl_fps = float(tl.GetSetting("timelineFrameRate") or tl_fps)
+            tl_start_frame = int(tl.GetStartFrame() or 0)
 
             proj.SetCurrentTimeline(tl)
             self.bridge.resolve.OpenPage("edit")
@@ -213,30 +267,37 @@ class TimelineBuilder:
                 shots = BeatDetector.snap_shots_to_beats(
                     shots,
                     beat_info["beats_sec"],
-                    tl_fps=tl_fps,
-                    tl_start_frame=int(tl.GetStartFrame() or 0),
+                    tl_fps=actual_tl_fps,
+                    tl_start_frame=tl_start_frame,
                 )
 
             append_specs: list[dict[str, Any]] = []
             prop_overrides: list[dict[str, float]] = []
+            resolved_shots: list[dict[str, Any]] = []
+            missing_clips: list[str] = []
+            rec_cursor_actual = tl_start_frame
 
             for shot in shots:
                 mpi = clip_by_id.get(shot.get("media_id")) or clip_by_name.get(
                     shot.get("clip_name") or shot.get("name", "")
                 )
                 if not mpi:
+                    missing_clips.append(str(shot.get("clip_name") or shot.get("name") or shot.get("media_id") or "?"))
                     continue
-                c_fps = clip_source_fps(mpi, tl_fps)
+                resolved_shots.append(shot)
+                c_fps = clip_source_fps(mpi, actual_tl_fps)
 
                 if "source_start_sec" in shot and "source_end_sec" in shot:
                     s_start = int(round(float(shot["source_start_sec"]) * c_fps))
                     s_end = int(round(float(shot["source_end_sec"]) * c_fps))
+                    shot_dur_sec = max(0.04, float(shot["source_end_sec"]) - float(shot["source_start_sec"]))
                 else:
                     s_start = int(shot.get("source_start", 0))
                     if "source_end" in shot:
                         s_end = int(shot["source_end"])
                     else:
                         s_end = s_start + max(1, int(round(pacing["default_sec"] * c_fps))) - 1
+                    shot_dur_sec = max(1, s_end - s_start + 1) / max(1.0, c_fps)
 
                 spec: dict[str, Any] = {
                     "mediaPoolItem": mpi,
@@ -246,12 +307,24 @@ class TimelineBuilder:
                     "trackIndex": int(shot.get("track_index", 1)),
                 }
                 if shot.get("record_start") is not None:
-                    spec["recordFrame"] = int(shot["record_start"])
+                    raw_rec = int(shot["record_start"])
+                    # If plan's record_start is 0-based while Resolve timeline starts at e.g. 01:00:00:00,
+                    # or if Resolve's actual FPS differs from plan FPS, place contiguously at actual cursor.
+                    if raw_rec < tl_start_frame or abs(actual_tl_fps - tl_fps) > 0.05:
+                        spec["recordFrame"] = rec_cursor_actual
+                    else:
+                        spec["recordFrame"] = raw_rec
+                rec_cursor_actual += max(1, int(round(shot_dur_sec * actual_tl_fps)))
 
                 append_specs.append(spec)
                 prop_overrides.append({
-                    k: float(shot[k]) for k in ("ZoomX", "ZoomY", "Pan", "Tilt") if k in shot
+                    k: (bool(shot[k]) if k in ("FlipX", "FlipY") else float(shot[k]))
+                    for k in ("ZoomX", "ZoomY", "Pan", "Tilt", "RotationAngle", "AnchorPointX", "AnchorPointY", "Pitch", "Yaw", "FlipX", "FlipY")
+                    if k in shot
                 })
+
+            if strict_missing_clips and missing_clips:
+                raise RuntimeError(f"Missing clips in bin '{target_bin.GetName()}': {missing_clips}")
 
             placed_items = mp.AppendToTimeline(append_specs) if append_specs else []
             if append_specs and not placed_items:
@@ -269,6 +342,7 @@ class TimelineBuilder:
 
             # Timeline.AddMarker uses timeline-relative frame offset (0 = timeline start, per Resolve README)
             tl.AddMarker(0, "Cyan", "AI Plan", f"hash={plan_hash}", 1, f"plan_hash:{plan_hash}")
+            verification = self.verify_timeline_against_plan(tl, resolved_shots)
             pm.SaveProject()
             self.bridge.invalidate_cache()
 
@@ -282,6 +356,8 @@ class TimelineBuilder:
                 "fps": tl_fps,
                 "placed_shots": len(placed),
                 "shots": placed,
+                "missing_clips": missing_clips,
+                "verification": verification,
                 "beat_snap": beat_info,
                 "backup": backup_info,
             }

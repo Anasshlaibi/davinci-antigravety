@@ -7,6 +7,7 @@ import re
 from pathlib import Path
 from typing import Any
 
+from .path_safety import ensure_within_dir
 from .resolve_bridge import ResolveBridge
 
 TEMPLATES_COMP_DIR = Path(__file__).resolve().parent.parent / "templates" / "comp"
@@ -96,8 +97,8 @@ class FusionTemplateEngine:
         return out
 
     def manifest_path_for(self, template_name: str) -> Path:
-        stem = Path(template_name).stem
-        return self.templates_dir / f"{stem}.manifest.json"
+        safe_tpl = ensure_within_dir(self.templates_dir, template_name)
+        return self.templates_dir / f"{safe_tpl.stem}.manifest.json"
 
     def get_manifest(self, template_name: str) -> dict[str, Any]:
         mp = self.manifest_path_for(template_name)
@@ -219,7 +220,7 @@ class FusionTemplateEngine:
         }
 
     def build_customized_comp(self, template_name: str, overrides: dict[str, Any], out_path: Path) -> dict[str, Any]:
-        src = self.templates_dir / template_name
+        src = ensure_within_dir(self.templates_dir, template_name)
         if not src.exists():
             raise FileNotFoundError(f"Fusion template not found: {src}")
         manifest = self.get_manifest(template_name)

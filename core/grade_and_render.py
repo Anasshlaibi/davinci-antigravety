@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from .path_safety import ensure_within_dir
 from .resolve_bridge import ResolveBridge
 
 TEMPLATES_DRX_DIR = Path(__file__).resolve().parent.parent / "templates" / "drx"
@@ -60,7 +61,7 @@ class GradeAndRenderEngine:
         backup_version: bool = True,
     ) -> dict[str, Any]:
         """Apply a .drx PowerGrade to selected clips on a track, preserving an ungraded version."""
-        drx_path = self.drx_dir / drx_name
+        drx_path = ensure_within_dir(self.drx_dir, drx_name)
         if not drx_path.exists():
             raise FileNotFoundError(f"DRX PowerGrade not found: {drx_path}")
 
@@ -69,28 +70,54 @@ class GradeAndRenderEngine:
             if not tl:
                 raise RuntimeError("No active timeline.")
 
+            if hasattr(bridge.resolve, "OpenPage"):
+                bridge.resolve.OpenPage("color")
             items = tl.GetItemListInTrack("video", track_index) or []
             if not items:
                 raise RuntimeError(f"No video items on V{track_index}.")
 
             targets = [items[i] for i in item_indices if 0 <= i < len(items)] if item_indices else items
             applied: list[dict[str, Any]] = []
-            for it in targets:
-                if backup_version:
+
+            # Apply DRX to the first clip, then use CopyGrades() for remaining clips when supported
+            # (avoids Resolve 20.x N-RAW IPC stalls caused by repeated ApplyGradeFromDRX calls).
+            first_graded_item = None
+            for idx, it in enumerate(targets):
+                if backup_version and callable(getattr(it, "GetVersionNameList", None)):
                     existing = it.GetVersionNameList(0) or []
-                    if "00_Ungraded_Backup" not in existing:
+                    if "00_Ungraded_Backup" not in existing and callable(getattr(it, "AddVersion", None)):
                         it.AddVersion("00_Ungraded_Backup", 0)
                     ver_name = f"01_{drx_path.stem[:28]}"
-                    if ver_name not in (it.GetVersionNameList(0) or []):
+                    if ver_name not in (it.GetVersionNameList(0) or []) and callable(getattr(it, "AddVersion", None)):
                         it.AddVersion(ver_name, 0)
-                    it.LoadVersionByName(ver_name, 0)
+                    if callable(getattr(it, "LoadVersionByName", None)):
+                        it.LoadVersionByName(ver_name, 0)
 
-                ng = it.GetNodeGraph()
-                if not ng:
-                    continue
-                ng.ResetAllGrades()
-                ok = bool(ng.ApplyGradeFromDRX(str(drx_path), 0))
-                applied.append({"clip": it.GetName(), "applied": ok, "nodes": ng.GetNumNodes()})
+                if idx == 0:
+                    if not callable(getattr(it, "GetNodeGraph", None)):
+                        continue
+                    ng = it.GetNodeGraph()
+                    if not ng:
+                        continue
+                    if callable(getattr(ng, "ResetAllGrades", None)):
+                        ng.ResetAllGrades()
+                    ok = bool(ng.ApplyGradeFromDRX(str(drx_path), 0))
+                    applied.append({"clip": it.GetName(), "applied": ok, "nodes": ng.GetNumNodes()})
+                    if ok:
+                        first_graded_item = it
+                elif first_graded_item is not None and callable(getattr(first_graded_item, "CopyGrades", None)):
+                    ok = bool(first_graded_item.CopyGrades([it]))
+                    applied.append({"clip": it.GetName(), "applied": ok, "copied_from": first_graded_item.GetName()})
+                else:
+                    if not callable(getattr(it, "GetNodeGraph", None)):
+                        continue
+                    ng = it.GetNodeGraph()
+                    if not ng:
+                        continue
+                    if callable(getattr(ng, "ResetAllGrades", None)):
+                        ng.ResetAllGrades()
+                    ok = bool(ng.ApplyGradeFromDRX(str(drx_path), 0))
+                    applied.append({"clip": it.GetName(), "applied": ok, "nodes": ng.GetNumNodes()})
 
             bridge.resolve.OpenPage("edit")
             pm.SaveProject()

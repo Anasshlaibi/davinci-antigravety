@@ -94,13 +94,15 @@ class SubtitleEngine:
             )
 
         code = (
-            "import json, sys; from faster_whisper import WhisperModel; "
+            "import json, subprocess, sys, numpy as np; from faster_whisper import WhisperModel; "
+            "raw = subprocess.check_output(['ffmpeg','-y','-hide_banner','-loglevel','error','-i',sys.argv[1],'-vn','-ac','1','-ar','16000','-f','f32le','-']); "
+            "audio = np.frombuffer(raw, dtype=np.float32); "
             "m = WhisperModel(sys.argv[2], device=sys.argv[4], compute_type=sys.argv[5]); "
             "lang = sys.argv[3] if sys.argv[3] != 'None' else None; "
-            "segs, _ = m.transcribe(sys.argv[1], language=lang, word_timestamps=True); "
+            "segs, _ = m.transcribe(audio, language=lang, word_timestamps=True); "
             "out = [{'word': w.word.strip(), 'start': float(w.start), 'end': float(w.end)} "
             "for s in segs for w in (s.words or []) if w.word.strip()]; "
-            "print(json.dumps(out, ensure_ascii=False))"
+            "print(json.dumps(out, ensure_ascii=True))"
         )
         proc = subprocess.run(
             [str(self.asr_python), "-c", code, str(audio_path), model_size, str(lang_code), device, compute_type],

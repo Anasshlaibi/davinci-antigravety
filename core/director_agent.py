@@ -13,6 +13,14 @@ from typing import Any
 
 import numpy as np
 
+from .schemas import (
+    CreativeBriefSchema,
+    CreativeTreatmentSchema,
+    EditorialStrategySchema,
+    NarrativeBeatSchema,
+    ReferenceBreakdownSchema,
+)
+
 ALLOWED_IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp"}
 
 
@@ -30,6 +38,7 @@ def extract_dominant_hex(image_path: Path) -> str:
             ],
             capture_output=True,
             check=True,
+            timeout=30,
         )
         raw = proc.stdout
         if len(raw) < 3:
@@ -320,3 +329,454 @@ class DirectorAgent:
             f"Draft Script:\n{script_draft}"
         )
         return _save_and_return(reply, suggested, "local_director_0token")
+
+    # ── Phase 2: Staged Creative Director (Brief → Treatment → Editorial Strategy) ──
+
+    @staticmethod
+    def _creative_dir(project_dir: Path) -> Path:
+        d = project_dir / "creative"
+        d.mkdir(parents=True, exist_ok=True)
+        return d
+
+    @classmethod
+    def build_creative_brief(
+        cls,
+        raw_brief: dict[str, Any],
+        *,
+        client_profile: dict[str, Any] | None = None,
+        footage_report: dict[str, Any] | None = None,
+    ) -> CreativeBriefSchema:
+        """Normalize a creative brief and explicitly label every inferred assumption."""
+        profile = client_profile or {}
+        f_rep = footage_report or {}
+        data = dict(raw_brief or {})
+        assumptions: list[str] = list(data.get("assumptions") or [])
+
+        if not data.get("purpose_and_message"):
+            raise ValueError("Creative brief requires 'purpose_and_message'.")
+        if not data.get("product_or_subject"):
+            data["product_or_subject"] = profile.get("client_name") or "Featured Subject"
+            assumptions.append(f"Inferred product_or_subject='{data['product_or_subject']}' from workspace/client.")
+
+        if not data.get("target_duration_sec"):
+            data["target_duration_sec"] = 30.0
+            assumptions.append("Assumed target_duration_sec=30.0s (standard commercial/reel length).")
+
+        if not data.get("platform"):
+            data["platform"] = profile.get("platform") or "instagram_reel"
+            assumptions.append(f"Assumed platform='{data['platform']}' from client profile/default.")
+
+        if not data.get("aspect_ratio"):
+            by_ar = f_rep.get("by_aspect_ratio") or {}
+            if by_ar:
+                dominant_ar = max(by_ar.items(), key=lambda kv: kv[1])[0]
+                data["aspect_ratio"] = dominant_ar
+                assumptions.append(
+                    f"Inferred aspect_ratio='{dominant_ar}' from majority of indexed footage ({by_ar[dominant_ar]} clips)."
+                )
+            else:
+                default_ar = "9:16" if data["platform"] == "instagram_reel" else "16:9"
+                data["aspect_ratio"] = profile.get("target_aspect_ratio") or default_ar
+                assumptions.append(f"Assumed aspect_ratio='{data['aspect_ratio']}' from platform.")
+
+        if not data.get("language"):
+            data["language"] = profile.get("subtitle_language") or "English"
+            assumptions.append(f"Assumed language='{data['language']}'.")
+
+        if not data.get("audience"):
+            data["audience"] = "discerning digital viewers and prospective buyers"
+            assumptions.append("Assumed general target audience (not specified in brief).")
+
+        if not data.get("tone"):
+            msg_l = str(data["purpose_and_message"]).lower()
+            if any(k in msg_l for k in ("luxury", "premium", "cinematic", "cinema", "film")):
+                data["tone"] = "premium cinematic"
+            elif any(k in msg_l for k in ("sale", "promo", "friday", "offer", "fast", "hype")):
+                data["tone"] = "high-energy promotional"
+            else:
+                data["tone"] = "modern editorial"
+            assumptions.append(f"Inferred tone='{data['tone']}' from brief wording.")
+
+        if not data.get("emotional_progression"):
+            data["emotional_progression"] = "curiosity → tactile immersion → kinetic momentum → confident resolution"
+            assumptions.append("Proposed default 4-stage emotional progression.")
+
+        if not data.get("music_direction"):
+            data["music_direction"] = (
+                "atmospheric build into percussive climax with clean drop for ending"
+                if "cinematic" in str(data["tone"]).lower()
+                else "driving rhythmic bed supporting brisk cuts"
+            )
+            assumptions.append("Proposed music direction aligned with tone.")
+
+        if not data.get("title"):
+            data["title"] = f"{data['product_or_subject']} — {int(round(float(data['target_duration_sec'])))}s Cut"
+
+        data["assumptions"] = assumptions
+        return CreativeBriefSchema.model_validate(data)
+
+    @classmethod
+    def generate_treatment(
+        cls,
+        project_dir: Path,
+        brief: CreativeBriefSchema,
+        *,
+        footage_report: dict[str, Any] | None = None,
+        reference_breakdowns: list[ReferenceBreakdownSchema] | None = None,
+        client_profile: dict[str, Any] | None = None,
+        use_ollama: bool = False,
+    ) -> CreativeTreatmentSchema:
+        """Produce a grounded 12-part Creative Treatment before touching any timeline."""
+        f_rep = footage_report or {}
+        refs = reference_breakdowns or []
+        profile = client_profile or {}
+
+        indexed_assets = int(f_rep.get("indexed_assets") or 0)
+        total_segments = int(f_rep.get("total_segments") or 0)
+        total_dur = float(f_rep.get("total_duration_sec") or 0.0)
+        by_ar = dict(f_rep.get("by_aspect_ratio") or {})
+        matching_ar_clips = int(by_ar.get(brief.aspect_ratio, 0))
+        vfr_count = int(f_rep.get("vfr_assets") or 0)
+        err_count = int(f_rep.get("error_assets") or 0)
+
+        # Reference pacing/color guidance if supplied
+        ref_summary = "None supplied."
+        ref_median_shot: float | None = None
+        ref_mood: str | None = None
+        if refs:
+            lines: list[str] = []
+            for rb in refs:
+                med = rb.shot_duration_stats.get("median", 0.0)
+                if ref_median_shot is None and med > 0:
+                    ref_median_shot = med
+                if ref_mood is None:
+                    ref_mood = str(rb.color_and_lighting.get("mood") or "")
+                lines.append(
+                    f"{rb.source_name} ({rb.duration_sec:.1f}s, {rb.shot_count} shots, "
+                    f"median {med:.2f}s, {rb.cuts_per_minute:.0f} cuts/min): "
+                    + " ".join(rb.abstract_principles[:2])
+                )
+            ref_summary = " | ".join(lines)
+
+        tone_l = brief.tone.lower()
+        is_cinematic = any(k in tone_l for k in ("cinematic", "luxury", "premium", "moody", "film"))
+
+        # Compute target pacing grounded in tone + reference
+        if ref_median_shot is not None:
+            rhythm_desc = (
+                f"Reference-informed cadence centered around ~{ref_median_shot:.2f}s median shots, "
+                f"opening with deliberate framing, tightening through the middle escalation, "
+                f"and landing on a held hero frame for the final 2–3 seconds."
+            )
+        elif is_cinematic:
+            rhythm_desc = (
+                f"Measured cinematic progression across {brief.target_duration_sec:.0f}s: "
+                f"2.2–3.5s atmospheric opener, 1.4–2.4s kinetic detail/action escalation, "
+                f"and a confident 2.5–3.5s held hero resolution."
+            )
+        else:
+            rhythm_desc = (
+                f"Brisk rhythmic progression across {brief.target_duration_sec:.0f}s: "
+                f"1.0–1.8s hook opener, 1.2–2.2s beat-synced feature cuts, "
+                f"and a crisp 2.0–2.5s CTA/brand lockup."
+            )
+
+        color_dir = (
+            f"Build on client grade '{profile['default_drx']}' with {ref_mood or 'controlled filmic contrast'}."
+            if profile.get("default_drx")
+            else (
+                f"Filmic contrast with controlled highlight roll-off and {ref_mood or 'clean neutral skin/product tones'}."
+                if is_cinematic
+                else f"Clean, vibrant commercial contrast ({ref_mood or 'balanced daylight'}) preserving legibility."
+            )
+        )
+
+        # Grounded practical constraints & risks derived from REAL catalog stats
+        risks: list[str] = []
+        if indexed_assets == 0:
+            risks.append("No footage indexed yet; ingest media folder before shot selection.")
+        else:
+            if matching_ar_clips == 0 and by_ar:
+                risks.append(
+                    f"Aspect-ratio mismatch: requested {brief.aspect_ratio}, but indexed footage is {by_ar}; "
+                    f"reframing/cropping will be required."
+                )
+            elif matching_ar_clips < indexed_assets and matching_ar_clips > 0:
+                risks.append(
+                    f"Mixed orientations in catalog ({by_ar}); prioritize the {matching_ar_clips} native "
+                    f"{brief.aspect_ratio} clips and only reframe non-native clips when narratively essential."
+                )
+            if total_dur < brief.target_duration_sec * 2.0:
+                risks.append(
+                    f"Low shooting ratio ({total_dur:.1f}s available for {brief.target_duration_sec:.0f}s target); "
+                    f"monitor shot variety carefully."
+                )
+            if vfr_count > 0:
+                risks.append(f"{vfr_count} VFR clip(s) detected; verify audio sync and frame-rate conversion in Resolve.")
+            if err_count > 0:
+                risks.append(f"{err_count} unreadable/corrupt file(s) skipped during ingest.")
+        for avoid in brief.things_to_avoid:
+            risks.append(f"Avoid: {avoid}")
+        if not risks:
+            risks.append("Verify final loudness (-14 LUFS web/social) and clean safe-title margins on review render.")
+
+        premise = (
+            f"Reveal {brief.product_or_subject} through a {brief.tone} {brief.target_duration_sec:.0f}-second "
+            f"{brief.aspect_ratio} piece that moves from visual intrigue to tactile mastery to deliver: "
+            f"{brief.purpose_and_message}"
+        )
+
+        model_prov = "local_structured_director"
+        if use_ollama:
+            ollama_prompt = (
+                f"Rewrite this one-sentence film premise to be sharper and more visual (max 35 words, no quotes): "
+                f"{premise}"
+            )
+            ollama_res = _try_local_ollama(
+                ollama_prompt,
+                "You are a senior commercial film director. Return one crisp sentence only.",
+            )
+            if ollama_res:
+                premise = ollama_res[0].splitlines()[0].strip().strip('"')
+                model_prov = ollama_res[1]
+
+        treatment = CreativeTreatmentSchema(
+            working_title=brief.title,
+            central_idea=f"Showcase {brief.product_or_subject} with disciplined visual progression serving '{brief.purpose_and_message}'.",
+            creative_premise=premise,
+            emotional_journey=brief.emotional_progression,
+            visual_language=(
+                f"Alternate wide/medium context shots with tight tactile detail frames in {brief.aspect_ratio}; "
+                f"favor clean camera motion and strong figure-ground separation"
+                + (f" drawing from {indexed_assets} indexed clips ({total_segments} segments)." if indexed_assets else ".")
+            ),
+            color_and_lighting=color_dir,
+            editing_rhythm=rhythm_desc,
+            sound_and_music=(
+                f"{brief.music_direction}; layer subtle sound design on key transitions/reveals; "
+                f"target -14 LUFS with clean ducking if speech/VO is present."
+            ),
+            opening_strategy=(
+                f"Open with the strongest visually arresting frame of {brief.product_or_subject} (no slow black fade-in) "
+                f"to establish tone and subject within the first 2.5 seconds."
+            ),
+            development_escalation=(
+                "Progress from establishing context into closer functional/craft details and kinetic motion, "
+                "ensuring every cut introduces new visual information and varied shot scale."
+            ),
+            climax_and_ending=(
+                f"Build to a peak kinetic or hero reveal around 75–85% runtime, then resolve on a clean, "
+                f"uncluttered hero shot of {brief.product_or_subject} with negative space for title/brand lockup."
+            ),
+            reference_analysis=ref_summary,
+            practical_constraints_and_risks=risks,
+            assumptions=list(brief.assumptions),
+            footage_grounding={
+                "indexed_assets": indexed_assets,
+                "total_segments": total_segments,
+                "total_duration_sec": round(total_dur, 2),
+                "by_aspect_ratio": by_ar,
+                "matching_aspect_clips": matching_ar_clips,
+            },
+            model_provenance=model_prov,
+            approval_status="draft",
+            created_at=datetime.now().isoformat(timespec="seconds"),
+        )
+
+        cdir = cls._creative_dir(project_dir)
+        (cdir / "brief.json").write_text(
+            json.dumps(brief.model_dump(), indent=2, ensure_ascii=False), encoding="utf-8"
+        )
+        (cdir / "treatment.json").write_text(
+            json.dumps(treatment.model_dump(), indent=2, ensure_ascii=False), encoding="utf-8"
+        )
+        return treatment
+
+    @classmethod
+    def generate_editorial_strategy(
+        cls,
+        project_dir: Path,
+        brief: CreativeBriefSchema,
+        treatment: CreativeTreatmentSchema,
+        *,
+        reference_breakdowns: list[ReferenceBreakdownSchema] | None = None,
+    ) -> EditorialStrategySchema:
+        """Translate a CreativeTreatment into time-allocated narrative beats and editorial guidelines."""
+        total = float(brief.target_duration_sec)
+        tone_l = brief.tone.lower()
+        is_cinematic = any(k in tone_l for k in ("cinematic", "luxury", "premium", "moody", "film"))
+
+        ref_med = None
+        if reference_breakdowns:
+            for rb in reference_breakdowns:
+                med = rb.shot_duration_stats.get("median", 0.0)
+                if med > 0:
+                    ref_med = med
+                    break
+
+        base_min = round(max(0.8, (ref_med * 0.65) if ref_med else (1.8 if is_cinematic else 1.0)), 2)
+        base_max = round(max(base_min + 0.6, (ref_med * 1.45) if ref_med else (3.5 if is_cinematic else 2.2)), 2)
+
+        beat_blueprint = [
+            (
+                "opening_hook",
+                0.14,
+                ["establishing", "hero"],
+                ["wide", "close-up"],
+                "low-to-medium" if is_cinematic else "high",
+                "atmospheric intro / opening hit",
+                "Minimal hook title or clean visual cold open",
+                [brief.product_or_subject, "opening", "clean", "sharp"],
+            ),
+            (
+                "world_and_context",
+                0.20,
+                ["establishing", "action"],
+                ["wide", "medium"],
+                "medium",
+                "percussion/groove enters",
+                "",
+                [brief.product_or_subject, "wide", "environment", "motion"],
+            ),
+            (
+                "craft_and_detail",
+                0.24,
+                ["detail", "action"],
+                ["close-up", "macro"],
+                "medium-high",
+                "subtle tactile SFX + rhythmic drive",
+                "Optional subtle callout if brief requires",
+                [brief.product_or_subject, "close-up", "detail", "sharp"],
+            ),
+            (
+                "escalation_momentum",
+                0.22,
+                ["action", "reaction", "transition"],
+                ["medium", "close-up"],
+                "high",
+                "musical build toward climax",
+                "",
+                [brief.product_or_subject, "action", "dynamic", "movement"],
+            ),
+            (
+                "climax_and_resolution",
+                0.20,
+                ["hero", "ending"],
+                ["medium", "wide"],
+                "peak-to-resolve",
+                "climax hit + clean tail/ring-out",
+                f"Brand/Title lockup: {brief.product_or_subject}",
+                [brief.product_or_subject, "hero", "clean", "ending"],
+            ),
+        ]
+
+        beats: list[NarrativeBeatSchema] = []
+        cursor = 0.0
+        for idx, (name, frac, roles, scales, energy, audio_ev, gfx, hints) in enumerate(beat_blueprint):
+            if idx == len(beat_blueprint) - 1:
+                dur = round(max(0.5, total - cursor), 3)
+            else:
+                dur = round(max(0.5, total * frac), 3)
+            end_t = round(cursor + dur, 3)
+            # Tighten pacing slightly during escalation, widen slightly on resolution
+            p_min, p_max = base_min, base_max
+            if name == "escalation_momentum":
+                p_min = round(max(0.6, base_min * 0.75), 2)
+                p_max = round(max(p_min + 0.4, base_max * 0.8), 2)
+            elif name == "climax_and_resolution":
+                p_min = round(max(1.2, base_min * 1.1), 2)
+                p_max = round(max(p_min + 0.6, base_max * 1.2), 2)
+
+            beats.append(
+                NarrativeBeatSchema(
+                    beat_index=idx,
+                    name=name,
+                    start_sec=round(cursor, 3),
+                    end_sec=end_t,
+                    target_duration_sec=dur,
+                    desired_shot_roles=roles,
+                    desired_shot_scales=scales,
+                    pacing_range_sec=(p_min, p_max),
+                    energy_level=energy,
+                    audio_event=audio_ev,
+                    title_or_graphic=gfx,
+                    search_hints=hints,
+                )
+            )
+            cursor = end_t
+
+        strategy = EditorialStrategySchema(
+            working_title=treatment.working_title,
+            target_duration_sec=total,
+            aspect_ratio=brief.aspect_ratio,
+            platform=brief.platform,
+            beats=beats,
+            shot_variety_rules=[
+                "Avoid placing two identical shot scales or visually near-identical angles back-to-back.",
+                "Never reuse the exact same source time range twice; enforce cooldown between reuses of the same asset.",
+                "Every cut must add new visual information (new angle, detail, movement, or subject state).",
+            ],
+            continuity_principles=[
+                "Respect screen direction and camera motion momentum across hard cuts.",
+                "Avoid cutting mid-camera-jerk or onto black/frozen frames.",
+                "Match luminance and color mood across adjacent shots unless an intentional contrast shift is planned.",
+            ],
+            music_and_sound_plan=treatment.sound_and_music,
+            ending_requirements=treatment.climax_and_ending,
+            assumptions=list(treatment.assumptions),
+            approval_status="draft",
+            created_at=datetime.now().isoformat(timespec="seconds"),
+        )
+
+        cdir = cls._creative_dir(project_dir)
+        (cdir / "editorial_strategy.json").write_text(
+            json.dumps(strategy.model_dump(), indent=2, ensure_ascii=False), encoding="utf-8"
+        )
+        return strategy
+
+    @classmethod
+    def load_creative_package(cls, project_dir: Path) -> dict[str, Any]:
+        """Load saved brief, treatment, editorial strategy, and cached reference breakdowns."""
+        cdir = cls._creative_dir(project_dir)
+
+        def _read_json(p: Path) -> Any:
+            if not p.is_file():
+                return None
+            return json.loads(p.read_text(encoding="utf-8"))
+
+        refs_cache = cdir / "refs_cache"
+        refs = (
+            [_read_json(p) for p in sorted(refs_cache.glob("ref_*.json"))]
+            if refs_cache.is_dir()
+            else []
+        )
+        return {
+            "brief": _read_json(cdir / "brief.json"),
+            "treatment": _read_json(cdir / "treatment.json"),
+            "editorial_strategy": _read_json(cdir / "editorial_strategy.json"),
+            "references": [r for r in refs if r is not None],
+        }
+
+    @classmethod
+    def approve_creative_package(
+        cls,
+        project_dir: Path,
+        *,
+        approved: bool = True,
+        feedback: str = "",
+    ) -> dict[str, Any]:
+        """Record human Gate-1 approval or revision request on treatment and editorial strategy."""
+        cdir = cls._creative_dir(project_dir)
+        status = "approved" if approved else "revision_requested"
+        updated: dict[str, Any] = {"approval_status": status, "feedback": feedback}
+
+        for fname in ("treatment.json", "editorial_strategy.json"):
+            fpath = cdir / fname
+            if fpath.is_file():
+                data = json.loads(fpath.read_text(encoding="utf-8"))
+                data["approval_status"] = status
+                if "approval_feedback" in data or fname == "treatment.json":
+                    data["approval_feedback"] = feedback
+                fpath.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+                updated[fname.replace(".json", "")] = data
+        return updated

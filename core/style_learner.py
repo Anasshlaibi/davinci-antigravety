@@ -478,3 +478,131 @@ class StyleLearner:
             "total_silence_sec": round(silence_sec, 2),
             "visual_sharpness_score": visual_score,
         }
+
+    # ── Phase 6: Explicit Human Feedback Learning & Provenance ──
+
+    def _feedback_log_path(self, cid: str) -> Path:
+        return self.clients_dir / cid / "feedback_log.jsonl"
+
+    def list_feedback(
+        self,
+        client_id: str,
+        *,
+        category: str | None = None,
+        limit: int = 50,
+    ) -> list[dict[str, Any]]:
+        """Retrieve past explicit approval/rejection/correction records for a client."""
+        cid = _slug(client_id)
+        fp = self._feedback_log_path(cid)
+        if not fp.is_file():
+            return []
+        entries: list[dict[str, Any]] = []
+        for line in fp.read_text(encoding="utf-8", errors="ignore").splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                rec = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if category and str(rec.get("category") or "").lower() != category.lower():
+                continue
+            entries.append(rec)
+        return entries[-max(1, int(limit)) :]
+
+    def record_feedback(
+        self,
+        client_id: str,
+        *,
+        decision_type: str,
+        category: str,
+        preference_key: str,
+        preference_value: Any,
+        note: str = "",
+        project_name: str = "",
+        min_confirmations: int = 2,
+    ) -> dict[str, Any]:
+        """Record an explicit human approval/rejection/correction.
+
+        Never promotes a permanent preference from a single ambiguous correction:
+        requires `confirmations >= min_confirmations` before updating client profile preferences.
+        """
+        if decision_type not in ("approval", "rejection", "correction"):
+            raise ValueError("decision_type must be 'approval', 'rejection', or 'correction'.")
+
+        cid = _slug(client_id)
+        pf = self.clients_dir / cid / "profile.json"
+        profile = self.get_profile(cid) if pf.exists() else self.create_profile(cid)
+
+        entry = {
+            "timestamp": datetime.now().isoformat(timespec="seconds"),
+            "decision_type": decision_type,
+            "category": category.strip().lower(),
+            "preference_key": preference_key.strip(),
+            "preference_value": preference_value,
+            "note": note.strip(),
+            "project_name": project_name.strip(),
+        }
+        fp = self._feedback_log_path(cid)
+        fp.parent.mkdir(parents=True, exist_ok=True)
+        with fp.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
+
+        # Count consistent non-rejection confirmations for this (key, value)
+        all_fb = self.list_feedback(cid, limit=500)
+        confirmations = sum(
+            1
+            for r in all_fb
+            if r.get("preference_key") == entry["preference_key"]
+            and r.get("preference_value") == entry["preference_value"]
+            and r.get("decision_type") in ("approval", "correction")
+        )
+        rejections = sum(
+            1
+            for r in all_fb
+            if r.get("preference_key") == entry["preference_key"]
+            and r.get("preference_value") == entry["preference_value"]
+            and r.get("decision_type") == "rejection"
+        )
+
+        promoted = False
+        net_confirmations = confirmations - rejections
+        if net_confirmations >= max(2, int(min_confirmations)):
+            structured = profile.setdefault("learned_preferences_structured", {})
+            conf_score = round(min(1.0, 1.0 - math.exp(-net_confirmations / 3.0)), 2)
+            structured[entry["preference_key"]] = {
+                "value": entry["preference_value"],
+                "category": entry["category"],
+                "confirmations": net_confirmations,
+                "confidence": conf_score,
+                "last_updated": entry["timestamp"],
+                "provenance": f"explicit_human_{decision_type} ({net_confirmations} confirmations)",
+            }
+            pf.write_text(json.dumps(profile, indent=2, ensure_ascii=False), encoding="utf-8")
+            promoted = True
+
+        return {
+            "recorded": True,
+            "promoted": promoted,
+            "confirmations": net_confirmations,
+            "min_confirmations": max(2, int(min_confirmations)),
+            "entry": entry,
+        }
+
+    def update_learned_preferences(
+        self,
+        client_id: str,
+        *,
+        preferences: list[str] | None = None,
+        structured_preferences: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        """Allow users to inspect and explicitly edit or remove learned client preferences."""
+        cid = _slug(client_id)
+        pf = self.clients_dir / cid / "profile.json"
+        profile = self.get_profile(cid)
+        if preferences is not None:
+            profile["learned_preferences"] = [str(p).strip() for p in preferences if str(p).strip()]
+        if structured_preferences is not None:
+            profile["learned_preferences_structured"] = dict(structured_preferences)
+        pf.write_text(json.dumps(profile, indent=2, ensure_ascii=False), encoding="utf-8")
+        return profile

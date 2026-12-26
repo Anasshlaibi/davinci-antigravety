@@ -11,6 +11,8 @@ from typing import Any
 
 from .resolve_bridge import ResolveBridge
 
+DEFAULT_FFMPEG_TIMEOUT_S = 180
+
 
 class AudioEngine:
     """Handles two-pass loudness normalization, music ducking, and Resolve audio/SFX placement."""
@@ -35,6 +37,7 @@ class AudioEngine:
             text=True,
             encoding="utf-8",
             errors="ignore",
+            timeout=DEFAULT_FFMPEG_TIMEOUT_S,
         )
         m = re.search(r"\{\s*\"input_i\".*?\}", proc.stderr, re.S)
         if not m:
@@ -77,6 +80,7 @@ class AudioEngine:
                 str(output_path),
             ],
             check=True,
+            timeout=DEFAULT_FFMPEG_TIMEOUT_S,
         )
         return {
             "success": True,
@@ -121,6 +125,7 @@ class AudioEngine:
                     str(raw_mix),
                 ],
                 check=True,
+                timeout=DEFAULT_FFMPEG_TIMEOUT_S,
             )
             norm_res = cls.normalize_lufs(raw_mix, output_path, target_lufs=target_lufs)
 
